@@ -13,8 +13,7 @@ import * as urls from "@/common/urls"
 
 export const OPEN_LICENSE_ID = "open-license"
 export const USE_OF_AI_ID = "use-of-ai"
-export const CC_BY_NC_SA_URL =
-  "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+const CC_BY_NC_SA_URL = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
 
 const PageContainer = styled.div(({ theme }) => ({
   display: "flex",

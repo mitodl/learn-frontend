@@ -1,7 +1,7 @@
 import React from "react"
 import { setMockResponse, urls, factories } from "api/test-utils"
 import { absoluteUrl, videoDetailPath } from "@/common/urls"
-import { renderWithProviders, screen, user } from "@/test-utils"
+import { renderWithProviders, screen, user, within } from "@/test-utils"
 import VideoSeriesDetailPage from "./VideoSeriesDetailPage"
 import { ResourceTypeEnum } from "api/v1"
 import type { VideoResource, VideoPlaylistResource } from "api/v1"
@@ -692,33 +692,40 @@ describe("VideoSeriesDetailPage", () => {
   })
 
   describe("Creative Commons license", () => {
-    const LICENSE_NAME =
-      "Attribution-NonCommercial-ShareAlike 4.0 International"
+    const makeLicensedVideo = (license: string | null): VideoResource => {
+      const video = makeVideo()
+      return { ...video, video: { ...video.video!, license } }
+    }
 
-    test("shows the OCW license for a video from OCW", async () => {
-      const video = makeVideo({
-        offered_by: { code: "ocw", name: "OCW", channel_url: null },
-      })
-      renderPage({ video })
+    test.each([
+      {
+        license: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        name: "Attribution-NonCommercial-ShareAlike 4.0 International",
+        icons: 4,
+      },
+      {
+        license: "https://creativecommons.org/licenses/by-nc/4.0/",
+        name: "Attribution-NonCommercial 4.0 International",
+        icons: 3,
+      },
+    ])("shows the video's license: $name", async ({ license, name, icons }) => {
+      renderPage({ video: makeLicensedVideo(license) })
 
-      const link = await screen.findByRole("link", { name: LICENSE_NAME })
-      expect(link).toHaveAttribute(
-        "href",
-        "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-      )
+      const link = await screen.findByRole("link", { name })
+      expect(link).toHaveAttribute("href", license)
+      const card = link.closest("p")!.parentElement!
+      expect(within(card).getAllByRole("presentation")).toHaveLength(icons)
       expect(
         screen.getByText(/The content of this course is licensed under/),
       ).toBeInTheDocument()
     })
 
-    test("shows no license for a video not from OCW", async () => {
-      const video = makeVideo()
+    test("shows no license for a video without one", async () => {
+      const video = makeLicensedVideo(null)
       renderPage({ video })
 
       await screen.findByRole("heading", { name: video.title })
-      expect(
-        screen.queryByRole("link", { name: LICENSE_NAME }),
-      ).not.toBeInTheDocument()
+      expect(screen.queryByText(/is licensed under/)).not.toBeInTheDocument()
     })
   })
 })
