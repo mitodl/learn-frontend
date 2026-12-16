@@ -2,7 +2,7 @@ import { renderHook, waitFor } from "@testing-library/react"
 
 import { setupReactQueryTest } from "../test-utils"
 import { websiteContentKeys } from "./queries"
-import { setMockResponse, urls, makeRequest } from "../../test-utils"
+import { setMockResponse, urls, requests } from "../../test-utils"
 import { UseQueryResult } from "@tanstack/react-query"
 import { websiteContent as factory } from "../../test-utils/factories"
 import {
@@ -14,19 +14,15 @@ import {
 } from "./index"
 
 /**
- * Assert that a react-query hook queries the API with the correct `url`,
- * `method`, and exposes the API's data.
+ * Assert that a react-query hook GETs `url` and exposes the API's data.
  */
 const assertApiCalled = async (
   result: { current: UseQueryResult },
   url: string,
-  method: string,
   data: unknown,
 ) => {
   await waitFor(() => expect(result.current.isLoading).toBe(false))
-  expect(makeRequest).toHaveBeenCalledWith(
-    expect.objectContaining({ method: method.toLowerCase(), url }),
-  )
+  expect(requests({ method: "get", url })).toHaveBeenMade()
   expect(result.current.data).toEqual(data)
 }
 
@@ -40,7 +36,7 @@ describe("useWebsiteContentList", () => {
       setMockResponse.get(url, data)
       const useTestHook = () => useWebsiteContentList(params)
       const { result } = renderHook(useTestHook, { wrapper })
-      await assertApiCalled(result, url, "GET", data)
+      await assertApiCalled(result, url, data)
     },
   )
 })
@@ -55,7 +51,7 @@ describe("useWebsiteContentDetail", () => {
     const useTestHook = () => useWebsiteContentDetail(data.id)
     const { result } = renderHook(useTestHook, { wrapper })
 
-    await assertApiCalled(result, url, "GET", data)
+    await assertApiCalled(result, url, data)
   })
 })
 
@@ -72,11 +68,13 @@ describe("Website Content CRUD", () => {
     result.current.mutate(requestData)
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(makeRequest).toHaveBeenCalledWith({
-      method: "post",
-      url,
-      body: requestData,
-    })
+    expect(
+      requests({
+        method: "post",
+        url,
+        body: requestData,
+      }),
+    ).toHaveBeenMade()
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
       queryKey: websiteContentKeys.listRoot(),
     })
@@ -94,11 +92,13 @@ describe("Website Content CRUD", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     const { id, ...patchData } = article
-    expect(makeRequest).toHaveBeenCalledWith({
-      method: "patch",
-      url,
-      body: patchData,
-    })
+    expect(
+      requests({
+        method: "patch",
+        url,
+        body: patchData,
+      }),
+    ).toHaveBeenMade()
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
       queryKey: websiteContentKeys.detail(article.id),
     })
@@ -128,9 +128,7 @@ describe("Website Content CRUD", () => {
     result.current.mutate(id)
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "delete", url }),
-    )
+    expect(requests({ method: "delete", url })).toHaveBeenMade()
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
       queryKey: websiteContentKeys.listRoot(),
     })

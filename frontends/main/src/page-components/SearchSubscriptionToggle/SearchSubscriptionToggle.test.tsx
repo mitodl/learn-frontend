@@ -1,7 +1,7 @@
 import React from "react"
 import { renderWithProviders, screen, user, within } from "@/test-utils"
 import { SearchSubscriptionToggle } from "./SearchSubscriptionToggle"
-import { urls, setMockResponse, factories, makeRequest } from "api/test-utils"
+import { urls, setMockResponse, factories, requests } from "api/test-utils"
 import { SourceTypeEnum } from "api"
 import type { LearningResourcesUserSubscriptionApiLearningResourcesUserSubscriptionCheckListRequest as CheckSubscriptionRequest } from "api"
 
@@ -81,14 +81,16 @@ test.each(Object.values(SourceTypeEnum))(
 
     const followButton = screen.getByTestId("action-follow")
     await user.click(followButton)
-    expect(makeRequest).toHaveBeenCalledWith({
-      method: "post",
-      url: subscribeUrl,
-      body: {
-        source_type: sourceType,
-        offered_by: ["ocw"],
-      },
-    })
+    expect(
+      requests({
+        method: "post",
+        url: subscribeUrl,
+        body: {
+          source_type: sourceType,
+          offered_by: ["ocw"],
+        },
+      }),
+    ).toHaveBeenMade()
   },
 )
 
@@ -121,8 +123,6 @@ test.each(Object.values(SourceTypeEnum))(
 
     await user.click(unsubscribeButton)
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "delete", url: unsubscribeUrl }),
-    )
+    expect(requests({ method: "delete", url: unsubscribeUrl })).toHaveBeenMade()
   },
 )

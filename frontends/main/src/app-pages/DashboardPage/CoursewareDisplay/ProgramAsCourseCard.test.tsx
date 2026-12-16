@@ -7,7 +7,7 @@ import {
   user,
   within,
 } from "@/test-utils"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import * as mitxonline from "api/mitxonline-test-utils"
 import {
   PAID_PROGRAM_ENROLLMENT_MODES,
@@ -523,13 +523,13 @@ describe("ProgramAsCourseCard", () => {
       await user.click(startButton)
 
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "post",
             url: enrollmentEndpoint,
             body: [cardData.courseProgram.readable_id, "grandparent-program"],
           }),
-        )
+        ).toHaveBeenMade()
       })
     },
   )
@@ -615,9 +615,7 @@ describe("ProgramAsCourseCard", () => {
     await user.click(startButton)
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: enrollmentUrl }),
-      )
+      expect(requests({ method: "post", url: enrollmentUrl })).toHaveBeenMade()
     })
     expect(
       screen.queryByRole("dialog", { name: moduleWithRun.title }),
@@ -668,9 +666,7 @@ describe("ProgramAsCourseCard", () => {
     await user.click(startButton)
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: basketUrl }),
-      )
+      expect(requests({ method: "post", url: basketUrl })).toHaveBeenMade()
     })
     expect(
       screen.queryByRole("dialog", { name: moduleWithRun.title }),

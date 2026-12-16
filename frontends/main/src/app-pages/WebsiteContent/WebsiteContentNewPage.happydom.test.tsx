@@ -7,7 +7,7 @@
 import React from "react"
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { setMockResponse, factories, urls, makeRequest } from "api/test-utils"
+import { setMockResponse, factories, urls, requests } from "api/test-utils"
 import { WebsiteContentNewPage } from "./WebsiteContentNewPage"
 import { websiteContentEditView } from "@/common/urls"
 import { renderWithProviders } from "@/test-utils"
@@ -80,9 +80,7 @@ describe("WebsiteContentNewPage autosave", () => {
 
     await waitFor(
       () => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({ method: "post" }),
-        )
+        expect(requests({ method: "post" })).toHaveBeenMade()
       },
       { timeout: 12000 },
     )

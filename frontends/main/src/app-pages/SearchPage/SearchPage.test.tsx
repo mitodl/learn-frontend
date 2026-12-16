@@ -7,13 +7,12 @@ import {
   waitFor,
 } from "@/test-utils"
 import SearchPage from "./SearchPage"
-import { setMockResponse, urls, factories, makeRequest } from "api/test-utils"
+import { setMockResponse, urls, factories, requests } from "api/test-utils"
 import type {
   LearningResourcesSearchResponse,
   PaginatedLearningResourceOfferorDetailList,
 } from "api"
 import { ResourceTypeEnum, LearningResourceRunLevelInnerCodeEnum } from "api"
-import invariant from "tiny-invariant"
 import { Permission } from "api/hooks/user"
 import {
   assertHeadings,
@@ -117,23 +116,18 @@ const ADMIN_PARAMS = {
 }
 
 const getLastApiSearchParams = () => {
-  const call = makeRequest.mock.calls.find(([args]) => {
-    if (args.method !== "get") return false
-    return args.url.startsWith(urls.search.resources())
-  })
-  invariant(call)
-  const fullUrl = new URL(call[0].url, "http://mit.edu")
-  return fullUrl.searchParams
+  const searches = requests({ method: "get", path: urls.search.resources() })
+  expect(searches).toHaveBeenMade()
+  return searches[0].searchParams
 }
 
 const getLastVectorApiSearchParams = () => {
-  const call = makeRequest.mock.calls.find(([args]) => {
-    if (args.method !== "get") return false
-    return args.url.startsWith(urls.search.vectorResources())
+  const searches = requests({
+    method: "get",
+    path: urls.search.vectorResources(),
   })
-  invariant(call)
-  const fullUrl = new URL(call[0].url, "http://mit.edu")
-  return fullUrl.searchParams
+  expect(searches).toHaveBeenMade()
+  return searches[0].searchParams
 }
 
 describe("SearchPage", () => {
@@ -198,7 +192,7 @@ describe("SearchPage", () => {
       })
       renderWithProviders(<SearchPage />, { url })
       await waitFor(() => {
-        expect(makeRequest.mock.calls.length > 0).toBe(true)
+        expect(requests()).toHaveBeenMade()
       })
       const apiSearchParams = getLastApiSearchParams()
       expect(apiSearchParams.getAll("aggregations").sort()).toEqual([
@@ -235,7 +229,7 @@ describe("SearchPage", () => {
     })
 
     await waitFor(() => {
-      expect(makeRequest.mock.calls.length > 0).toBe(true)
+      expect(requests()).toHaveBeenMade()
     })
     // "level" is not a default facet, but is requested as an aggregation
     // because it is present in the URL.
@@ -406,9 +400,9 @@ describe("SearchPage", () => {
       expect(adminOptions).toBeNull()
     })
 
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "get", url: urls.adminSearchParams }),
-    )
+    expect(
+      requests({ method: "get", url: urls.adminSearchParams.get() }),
+    ).not.toHaveBeenMade()
   })
 
   test("non admin users do not see admin options", async () => {
@@ -443,9 +437,9 @@ describe("SearchPage", () => {
       expect(adminOptions).toBeNull()
     })
 
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "get", url: urls.adminSearchParams }),
-    )
+    expect(
+      requests({ method: "get", url: urls.adminSearchParams.get() }),
+    ).not.toHaveBeenMade()
   })
 
   test("admin users can set staleness and score cutoff sliders", async () => {
@@ -654,11 +648,7 @@ describe("SearchPage", () => {
     })
 
     await waitFor(() => {
-      expect(
-        makeRequest.mock.calls.find(([args]) =>
-          args.url.includes(urls.search.vectorResources()),
-        ),
-      ).toBeDefined()
+      expect(requests({ path: urls.search.vectorResources() })).toHaveBeenMade()
     })
 
     const apiSearchParams = getLastVectorApiSearchParams()
@@ -690,11 +680,7 @@ describe("SearchPage", () => {
     renderWithProviders(<SearchPage />, { url: "?q=test" })
 
     await waitFor(() => {
-      expect(
-        makeRequest.mock.calls.find(([args]) =>
-          args.url.includes(urls.search.vectorResources()),
-        ),
-      ).toBeDefined()
+      expect(requests({ path: urls.search.vectorResources() })).toHaveBeenMade()
     })
 
     const apiSearchParams = getLastVectorApiSearchParams()
@@ -732,12 +718,12 @@ describe("SearchPage", () => {
     expect(screen.queryByTestId("opensearch-only-notice")).toBeNull()
     // Counterpart to the "hidden" test above: the same matcher does record a
     // hit once the OpenSearch controls render, so that assertion is not vacuous.
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "get",
         url: urls.adminSearchParams.get(),
       }),
-    )
+    ).toHaveBeenMade()
   })
 
   test("Search time indicator is visible to admins and hidden from non-admins", async () => {
@@ -1305,11 +1291,6 @@ describe("Hybrid search feature flag", () => {
     delete process.env.NEXT_PUBLIC_DISABLE_HYBRID_SEARCH
   })
 
-  const searchCalledWith = (base: string) =>
-    makeRequest.mock.calls.some(
-      ([args]) => args.method === "get" && args.url.startsWith(base),
-    )
-
   test("Uses hybrid search when the kill switch is unset", async () => {
     // An unset flag is how PostHog reports "not loaded yet", "no such flag" and
     // "flag disabled" alike, so it must leave the hybrid default in place.
@@ -1318,9 +1299,13 @@ describe("Hybrid search feature flag", () => {
     renderWithProviders(<SearchPage />, { url: "?q=woof" })
 
     await waitFor(() => {
-      expect(searchCalledWith(urls.search.vectorResources())).toBe(true)
+      expect(
+        requests({ method: "get", path: urls.search.vectorResources() }),
+      ).toHaveBeenMade()
     })
-    expect(searchCalledWith(urls.search.resources())).toBe(false)
+    expect(
+      requests({ method: "get", path: urls.search.resources() }),
+    ).not.toHaveBeenMade()
   })
 
   test("Uses hybrid search when the kill switch is explicitly off", async () => {
@@ -1329,9 +1314,13 @@ describe("Hybrid search feature flag", () => {
     renderWithProviders(<SearchPage />, { url: "?q=woof" })
 
     await waitFor(() => {
-      expect(searchCalledWith(urls.search.vectorResources())).toBe(true)
+      expect(
+        requests({ method: "get", path: urls.search.vectorResources() }),
+      ).toHaveBeenMade()
     })
-    expect(searchCalledWith(urls.search.resources())).toBe(false)
+    expect(
+      requests({ method: "get", path: urls.search.resources() }),
+    ).not.toHaveBeenMade()
   })
 
   test("Falls back to OpenSearch when the kill switch is enabled", async () => {
@@ -1340,9 +1329,13 @@ describe("Hybrid search feature flag", () => {
     renderWithProviders(<SearchPage />, { url: "?q=woof" })
 
     await waitFor(() => {
-      expect(searchCalledWith(urls.search.resources())).toBe(true)
+      expect(
+        requests({ method: "get", path: urls.search.resources() }),
+      ).toHaveBeenMade()
     })
-    expect(searchCalledWith(urls.search.vectorResources())).toBe(false)
+    expect(
+      requests({ method: "get", path: urls.search.vectorResources() }),
+    ).not.toHaveBeenMade()
   })
 
   test.each([
@@ -1362,9 +1355,9 @@ describe("Hybrid search feature flag", () => {
         ? urls.search.resources()
         : urls.search.vectorResources()
       await waitFor(() => {
-        expect(searchCalledWith(expected)).toBe(true)
+        expect(requests({ method: "get", path: expected })).toHaveBeenMade()
       })
-      expect(searchCalledWith(unexpected)).toBe(false)
+      expect(requests({ method: "get", path: unexpected })).not.toHaveBeenMade()
     },
   )
 
@@ -1377,9 +1370,13 @@ describe("Hybrid search feature flag", () => {
     renderWithProviders(<SearchPage />, { url: "?q=woof" })
 
     await waitFor(() => {
-      expect(searchCalledWith(urls.search.resources())).toBe(true)
+      expect(
+        requests({ method: "get", path: urls.search.resources() }),
+      ).toHaveBeenMade()
     })
-    expect(searchCalledWith(urls.search.vectorResources())).toBe(false)
+    expect(
+      requests({ method: "get", path: urls.search.vectorResources() }),
+    ).not.toHaveBeenMade()
   })
 
   test("vector_search=true overrides the env kill switch", async () => {
@@ -1391,9 +1388,13 @@ describe("Hybrid search feature flag", () => {
     })
 
     await waitFor(() => {
-      expect(searchCalledWith(urls.search.vectorResources())).toBe(true)
+      expect(
+        requests({ method: "get", path: urls.search.vectorResources() }),
+      ).toHaveBeenMade()
     })
-    expect(searchCalledWith(urls.search.resources())).toBe(false)
+    expect(
+      requests({ method: "get", path: urls.search.resources() }),
+    ).not.toHaveBeenMade()
   })
 
   test("Admin toggle writes vector_search=false so it can override the default", async () => {
@@ -1751,18 +1752,10 @@ describe("UniversalAIBanner", () => {
     renderWithProviders(<SearchPage />, { url: "?vector_search=true&q=test" })
 
     await waitFor(() => {
-      const call = makeRequest.mock.calls.find(([args]) => {
-        return args.url.includes(urls.search.vectorResources())
-      })
-      expect(call).toBeDefined()
+      expect(requests({ path: urls.search.vectorResources() })).toHaveBeenMade()
     })
 
-    const call = makeRequest.mock.calls.find(([args]) =>
-      args.url.includes(urls.search.vectorResources()),
-    )
-    invariant(call)
-    const fullUrl = new URL(call[0].url, "http://mit.edu")
-    const apiSearchParams = fullUrl.searchParams
+    const apiSearchParams = getLastVectorApiSearchParams()
 
     expect(apiSearchParams.get("hybrid_search")).toBe("true")
     expect(apiSearchParams.get("q")).toBe("test")
@@ -1804,11 +1797,7 @@ describe("UniversalAIBanner", () => {
     })
 
     await waitFor(() => {
-      expect(
-        makeRequest.mock.calls.some(([args]) =>
-          args.url.startsWith(urls.search.vectorResources()),
-        ),
-      ).toBe(true)
+      expect(requests({ path: urls.search.vectorResources() })).toHaveBeenMade()
     })
 
     const apiSearchParams = getLastVectorApiSearchParams()
@@ -1867,11 +1856,9 @@ describe("UniversalAIBanner", () => {
       screen.queryByRole("navigation", { name: /pagination/i }),
     ).not.toBeInTheDocument()
 
-    const initialVectorRequestCount = makeRequest.mock.calls.filter(
-      ([args]) =>
-        args.method === "get" &&
-        args.url.includes(urls.search.vectorResources()),
-    ).length
+    const vectorRequestCount = () =>
+      requests({ method: "get", path: urls.search.vectorResources() }).length
+    const initialVectorRequestCount = vectorRequestCount()
 
     await user.click(screen.getByRole("button", { name: /Topic/i }))
     await user.click(screen.getByRole("checkbox", { name: "Physics 1" }))
@@ -1883,12 +1870,7 @@ describe("UniversalAIBanner", () => {
     expect(await screen.findByText("Physics Result")).toBeVisible()
     expect(screen.queryByText("Chemistry Result")).not.toBeInTheDocument()
 
-    const finalVectorRequestCount = makeRequest.mock.calls.filter(
-      ([args]) =>
-        args.method === "get" &&
-        args.url.includes(urls.search.vectorResources()),
-    ).length
-    expect(finalVectorRequestCount).toBe(initialVectorRequestCount)
+    expect(vectorRequestCount()).toBe(initialVectorRequestCount)
   })
 
   test("Vector Hybrid Search computes client-side counts for extra URL facets (e.g. level)", async () => {

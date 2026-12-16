@@ -110,6 +110,24 @@ setMockResponse.get(
 ) // Partial URL
 ```
 
+**Asserting on requests:** `requests(filter)` from `api/test-utils` returns the requests made so far, oldest first. Every filter property is optional. Assert on the list with `toHaveBeenMade` and `toHaveBeenMadeTimes`, which print the filter and the requests made when they fail.
+
+```tsx
+expect(requests({ method: "post", url })).toHaveBeenMade()
+expect(requests({ method: "post" })).not.toHaveBeenMade()
+// `body` is the whole body; use expect.objectContaining for part of one.
+expect(requests({ method: "patch", url, body })).toHaveBeenMadeTimes(1)
+```
+
+To read one request, assert that it was made first. Indexing an empty list throws a `TypeError` that says nothing about the requests made.
+
+```tsx
+// `path` matches any query string.
+const searches = requests({ method: "get", path: urls.search.resources() })
+expect(searches).toHaveBeenMade()
+expect(searches[0].searchParams.get("q")).toBe("dogs")
+```
+
 ## Queries & Interactions
 
 ```tsx

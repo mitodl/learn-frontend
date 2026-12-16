@@ -1,5 +1,5 @@
 import React from "react"
-import { urls, factories, makeRequest } from "api/test-utils"
+import { urls, factories, requests } from "api/test-utils"
 import { ChannelTypeEnum, type Channel } from "api/v0"
 import type { LearningResourcesSearchResponse } from "api"
 import {
@@ -608,15 +608,15 @@ describe("Channel Pages, Unit only", () => {
     expect(carousel).toBeInTheDocument()
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "get",
           url: urls.learningResources.featured({
             limit: 12,
             offered_by: ["ocw"],
           }),
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 

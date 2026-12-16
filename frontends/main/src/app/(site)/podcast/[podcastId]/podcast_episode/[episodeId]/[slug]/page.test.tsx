@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { dehydrate } from "@tanstack/react-query"
-import { factories, makeRequest, setMockResponse, urls } from "api/test-utils"
+import { factories, setMockResponse, urls, requests } from "api/test-utils"
 import { podcastEpisodeQueries } from "api/hooks/learningResources"
 import Page, { generateMetadata } from "./page"
 
@@ -125,12 +125,12 @@ test("prefetches the transcript into the dehydrated state when the episode has o
 
   await Page(pageProps("10", String(episode.id), "episode-one"))
 
-  expect(makeRequest).toHaveBeenCalledWith(
-    expect.objectContaining({
+  expect(
+    requests({
       method: "get",
       url: urls.podcastEpisodes.transcript(episode.id),
     }),
-  )
+  ).toHaveBeenMade()
   // dehydrate() receives the very client the route prefetched into, so its
   // cache is what HydrationBoundary serializes into the HTML.
   const queryClient = jest.mocked(dehydrate).mock.calls[0][0]
@@ -146,9 +146,9 @@ test("issues no transcript request when the episode has none", async () => {
 
   await Page(pageProps("10", String(episode.id), "episode-one"))
 
-  expect(makeRequest).not.toHaveBeenCalledWith(
-    expect.objectContaining({
+  expect(
+    requests({
       url: urls.podcastEpisodes.transcript(episode.id),
     }),
-  )
+  ).not.toHaveBeenMade()
 })

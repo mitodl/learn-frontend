@@ -10,7 +10,7 @@ import {
   within,
 } from "@/test-utils"
 import * as mitxonline from "api/mitxonline-test-utils"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import {
   PAID_PROGRAM_ENROLLMENT_MODES,
   setupCoursePricing,
@@ -566,9 +566,7 @@ describe.each([
 
       await user.click(triggerElement)
 
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: enrollmentUrl }),
-      )
+      expect(requests({ method: "post", url: enrollmentUrl })).toHaveBeenMade()
     },
   )
 
@@ -607,9 +605,7 @@ describe.each([
       await user.click(triggerElement)
 
       await screen.findByRole("dialog", { name: "Just a Few More Details" })
-      expect(makeRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post" }),
-      )
+      expect(requests({ method: "post" })).not.toHaveBeenMade()
     },
   )
 
@@ -641,9 +637,7 @@ describe.each([
     await user.click(within(getCard()).getByTestId("courseware-button"))
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: enrollmentUrl }),
-      )
+      expect(requests({ method: "post", url: enrollmentUrl })).toHaveBeenMade()
     })
     // Staff keep pre-start courseware access, so the redirect still fires.
     await waitFor(() => {
@@ -689,9 +683,7 @@ describe.each([
         enroll.resolve({ result: "b2b-enroll-success", order: 1 }),
       )
 
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: enrollmentUrl }),
-      )
+      expect(requests({ method: "post", url: enrollmentUrl })).toHaveBeenMade()
       if (expectRedirect) {
         expect(window.location.href).toBe(coursewareUrl)
       } else {
@@ -754,13 +746,13 @@ describe.each([
     await user.click(within(getCard()).getByTestId("courseware-button"))
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: variantEnrollUrl }),
-      )
+      expect(
+        requests({ method: "post", url: variantEnrollUrl }),
+      ).toHaveBeenMade()
     })
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "post", url: defaultEnrollUrl }),
-    )
+    expect(
+      requests({ method: "post", url: defaultEnrollUrl }),
+    ).not.toHaveBeenMade()
   })
 
   // ---------------------------------------------------------------------------
@@ -902,9 +894,9 @@ describe.each([
         await user.click(triggerElement)
 
         await waitFor(() => {
-          expect(makeRequest).toHaveBeenCalledWith(
-            expect.objectContaining({ method: "post", url: enrollmentUrl }),
-          )
+          expect(
+            requests({ method: "post", url: enrollmentUrl }),
+          ).toHaveBeenMade()
         })
 
         expect(trackCourseEnrolled).toHaveBeenCalledWith(course.title)
@@ -952,13 +944,13 @@ describe.each([
         await user.click(within(getCard()).getByTestId("courseware-button"))
 
         await waitFor(() => {
-          expect(makeRequest).toHaveBeenCalledWith(
-            expect.objectContaining({
+          expect(
+            requests({
               method: "post",
               url: enrollmentUrl,
               body: expect.objectContaining({ run_id: upcoming.id }),
             }),
-          )
+          ).toHaveBeenMade()
         })
         expect(
           screen.queryByRole("dialog", { name: course.title }),
@@ -1079,9 +1071,7 @@ describe.each([
         await user.click(triggerElement)
 
         await waitFor(() => {
-          expect(makeRequest).toHaveBeenCalledWith(
-            expect.objectContaining({ method: "post", url: basketUrl }),
-          )
+          expect(requests({ method: "post", url: basketUrl })).toHaveBeenMade()
         })
 
         expect(trackBeginCheckout).toHaveBeenCalledWith(
@@ -1153,12 +1143,12 @@ describe.each([
         await user.click(triggerElement)
 
         await waitFor(() => {
-          expect(makeRequest).toHaveBeenCalledWith(
-            expect.objectContaining({
+          expect(
+            requests({
               method: "post",
               url: programEnrollmentEndpoint,
             }),
-          )
+          ).toHaveBeenMade()
         })
 
         await waitFor(() => {
@@ -1211,12 +1201,12 @@ describe.each([
 
         await enrollAndSettle(getCard(), () => enroll.resolve({}))
 
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "post",
             url: programEnrollmentEndpoint,
           }),
-        )
+        ).toHaveBeenMade()
         if (expectRedirect) {
           expect(window.location.href).toBe(coursewareUrl)
         } else {
@@ -1307,9 +1297,9 @@ describe.each([
       await user.click(button)
 
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({ method: "post", url: enrollmentUrl }),
-        )
+        expect(
+          requests({ method: "post", url: enrollmentUrl }),
+        ).toHaveBeenMade()
       })
 
       expect(
@@ -1359,9 +1349,7 @@ describe.each([
       await user.click(button)
 
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({ method: "post", url: basketUrl }),
-        )
+        expect(requests({ method: "post", url: basketUrl })).toHaveBeenMade()
       })
 
       expect(

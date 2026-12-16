@@ -11,7 +11,7 @@ import {
 import * as mitxonline from "api/mitxonline-test-utils"
 import { mitxonlineLegacyUrl } from "@/common/mitxonline"
 import { receiptByRunView, receiptView } from "@/common/urls"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import { faker } from "@faker-js/faker/locale/en"
 import moment from "moment"
 import { EnrolledCourseCard } from "./EnrolledCourseCard"
@@ -614,12 +614,8 @@ describe.each([
       within(getCard()).getByRole("link", { name: /Upgrade for certificate/ }),
     )
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "delete", url: clearUrl }),
-    )
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "post", url: basketUrl }),
-    )
+    expect(requests({ method: "delete", url: clearUrl })).toHaveBeenMade()
+    expect(requests({ method: "post", url: basketUrl })).toHaveBeenMade()
     expect(assign).toHaveBeenCalledWith(
       mitxonlineLegacyUrl("/switch-session/?next=/cart/&basket_id=1"),
     )
@@ -743,12 +739,12 @@ describe.each([
       )
 
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "post",
             url: programEnrollmentEndpoint,
           }),
-        )
+        ).toHaveBeenMade()
       })
       await waitFor(() => {
         expect(window.location.href).toBe(coursewareUrl)
@@ -833,9 +829,7 @@ describe.each([
       within(getCard()).getByRole("link", { name: /Upgrade for certificate/ }),
     )
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "post", url: basketUrl }),
-    )
+    expect(requests({ method: "post", url: basketUrl })).toHaveBeenMade()
     expect(assign).toHaveBeenCalledWith(
       mitxonlineLegacyUrl("/switch-session/?next=/cart/&basket_id=1"),
     )
@@ -953,13 +947,13 @@ describe.each([
       await user.click(getTrigger(enrollment.run.title))
 
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "post",
             url: enrollUrl,
             body: { program_id: programReadableId },
           }),
-        )
+        ).toHaveBeenMade()
       })
       await waitFor(() => {
         expect(window.location.href).toBe(enrollment.run.courseware_url)
@@ -983,9 +977,7 @@ describe.each([
     await user.click(within(getCard()).getByTestId("courseware-button"))
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: enrollUrl }),
-      )
+      expect(requests({ method: "post", url: enrollUrl })).toHaveBeenMade()
     })
     await waitFor(() => {
       expect(window.location.href).toBe(enrollment.run.courseware_url)
@@ -1031,14 +1023,14 @@ describe.each([
       }
 
       expect(interceptedByCard).toBe(false)
-      expect(makeRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: mitxonline.urls.b2b.courseEnrollment(
             enrollment.run.courseware_id,
           ),
         }),
-      )
+      ).not.toHaveBeenMade()
     },
   )
 

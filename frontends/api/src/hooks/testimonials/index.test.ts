@@ -1,25 +1,21 @@
 import { renderHook, waitFor } from "@testing-library/react"
 
 import { setupReactQueryTest } from "../test-utils"
-import { setMockResponse, urls, makeRequest } from "../../test-utils"
+import { setMockResponse, urls, requests } from "../../test-utils"
 import { UseQueryResult } from "@tanstack/react-query"
 import { testimonials as factory } from "../../test-utils/factories"
 import { useTestimonialList, useTestimonialDetail } from "./index"
 
 /**
- * Assert that a react-query hook queries the API with the correct `url`,
- * `method`, and exposes the API's data.
+ * Assert that a react-query hook GETs `url` and exposes the API's data.
  */
 const assertApiCalled = async (
   result: { current: UseQueryResult },
   url: string,
-  method: string,
   data: unknown,
 ) => {
   await waitFor(() => expect(result.current.isLoading).toBe(false))
-  expect(makeRequest).toHaveBeenCalledWith(
-    expect.objectContaining({ method: method.toLowerCase(), url }),
-  )
+  expect(requests({ method: "get", url })).toHaveBeenMade()
   expect(result.current.data).toEqual(data)
 }
 
@@ -34,7 +30,7 @@ describe("useTestimonialList", () => {
       setMockResponse.get(url, data)
       const useTestHook = () => useTestimonialList(params)
       const { result } = renderHook(useTestHook, { wrapper })
-      await assertApiCalled(result, url, "GET", data)
+      await assertApiCalled(result, url, data)
     },
   )
 })
@@ -49,6 +45,6 @@ describe("useTestimonialDetail", () => {
     const useTestHook = () => useTestimonialDetail(data.id)
     const { result } = renderHook(useTestHook, { wrapper })
 
-    await assertApiCalled(result, url, "GET", data)
+    await assertApiCalled(result, url, data)
   })
 })

@@ -1,6 +1,6 @@
 import React from "react"
 import { renderWithProviders, screen, TestingErrorBoundary } from "@/test-utils"
-import { setMockResponse, makeRequest } from "api/test-utils"
+import { setMockResponse, requests } from "api/test-utils"
 import { factories, urls } from "api/mitxonline-test-utils"
 import {
   factories as analyticsFactories,
@@ -1031,15 +1031,15 @@ describe("AnalyticsContent, contract-scoped", () => {
     )
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           url: analyticsUrls.contracts.contractUtilization(
             ORG_UUID,
             contractId,
             page,
           ),
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 
@@ -1063,11 +1063,11 @@ describe("AnalyticsContent, contract-scoped", () => {
     // lookup has even resolved, so it would hold even if a contract request
     // were issued a moment later.
     await screen.findByText(/This contract link could not be found/)
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         url: expect.stringContaining("/contracts/"),
       }),
-    )
+    ).not.toHaveBeenMade()
   })
 
   test("an unresolved contract slug offers the org's contracts, not a dead end", async () => {
@@ -1297,12 +1297,9 @@ describe("AnalyticsContent, contract-scoped", () => {
     )
     await screen.findByRole("group", { name: "Completed all courses" })
 
-    const requests = makeRequest.mock.calls.map(
-      ([{ url }]) => new URL(url, "http://localhost"),
-    )
     const statusesSent = (resource: string) =>
-      requests
-        .filter(({ pathname }) => pathname.split("/").includes(resource))
+      requests()
+        .filter(({ path }) => path.split("/").includes(resource))
         .map(({ searchParams }) =>
           searchParams.getAll("completion_status").sort(),
         )
@@ -1314,7 +1311,9 @@ describe("AnalyticsContent, contract-scoped", () => {
     expect(learnerCounts).not.toContainEqual([])
     expect(learnerCounts.flat()).not.toContain("unknown")
     expect(
-      requests.some(({ searchParams }) => searchParams.has("needs_attention")),
+      requests().some(({ searchParams }) =>
+        searchParams.has("needs_attention"),
+      ),
     ).toBe(false)
   })
 

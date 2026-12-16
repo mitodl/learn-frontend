@@ -1,6 +1,6 @@
 import React from "react"
 import { HubspotForm, type HubspotFormProps } from "ol-components"
-import { setMockResponse, urls, factories, makeRequest } from "api/test-utils"
+import { setMockResponse, urls, factories, requests } from "api/test-utils"
 import { faker } from "@faker-js/faker/locale/en"
 import { renderWithProviders, screen, user, waitFor, act } from "@/test-utils"
 import OrgLeadForm from "./OrgLeadForm"
@@ -50,7 +50,6 @@ const submitForm = async () =>
 describe("OrgLeadForm", () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_ORG_LEARNING_HUBSPOT_FORM_ID = FORM_ID
-    makeRequest.mockClear()
     mockedHubspotForm.mockImplementation((props: HubspotFormProps) => (
       <div data-testid="hubspot-form">
         <button
@@ -148,8 +147,8 @@ describe("OrgLeadForm", () => {
     await submitForm()
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: urls.hubspot.submit(FORM_ID),
           body: expect.objectContaining({
@@ -159,7 +158,7 @@ describe("OrgLeadForm", () => {
             ],
           }),
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 
@@ -172,14 +171,8 @@ describe("OrgLeadForm", () => {
     // The audience selector is local routing state, not lead data — sending it
     // would require a matching HubSpot property, which HubSpot silently drops
     // if absent.
-    await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post" }),
-      ),
-    )
-    const submit = makeRequest.mock.calls
-      .map(([request]) => request as { method: string; body?: unknown })
-      .findLast((request) => request.method === "post")
+    await waitFor(() => expect(requests({ method: "post" })).toHaveBeenMade())
+    const submit = requests({ method: "post" }).at(-1)
     const names = (submit?.body as { fields: { name: string }[] }).fields.map(
       (field) => field.name,
     )

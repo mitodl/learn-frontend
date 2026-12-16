@@ -1,7 +1,7 @@
 import React from "react"
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { setMockResponse, factories, urls, makeRequest } from "api/test-utils"
+import { setMockResponse, factories, urls, requests } from "api/test-utils"
 import { renderWithProviders } from "@/test-utils"
 import { ArticleListingPage } from "./ArticleListingPage"
 
@@ -61,13 +61,13 @@ describe("ArticleListingPage article actions", () => {
     )
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           url: urls.websiteContent.details(article.id),
           body: { is_published: false },
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 
@@ -80,9 +80,7 @@ describe("ArticleListingPage article actions", () => {
     )
     await userEvent.click(await screen.findByRole("button", { name: "Cancel" }))
 
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "patch" }),
-    )
+    expect(requests({ method: "patch" })).not.toHaveBeenMade()
   })
 
   test("the menu is hidden from users who cannot edit articles", async () => {

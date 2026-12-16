@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react"
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query"
 import { setupReactQueryTest } from "../../../hooks/test-utils"
-import { setMockResponse, makeRequest } from "../../../test-utils"
+import { setMockResponse, requests } from "../../../test-utils"
 import { factories, urls } from "../../test-utils"
 import { analyticsContractQueries } from "./queries"
 
@@ -77,9 +77,7 @@ describe("analyticsContractQueries", () => {
       const { result } = renderHook(() => useQuery(query()), { wrapper })
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true))
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "get", url }),
-      )
+      expect(requests({ method: "get", url })).toHaveBeenMade()
     },
   )
 

@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react"
 
 import { setupReactQueryTest } from "../test-utils"
-import { setMockResponse, urls, makeRequest } from "../../test-utils"
+import { setMockResponse, urls, requests } from "../../test-utils"
 import { useFeaturedLists } from "./index"
 
 describe("useFeaturedLists", () => {
@@ -28,9 +28,7 @@ describe("useFeaturedLists", () => {
     const { result } = renderHook(() => useFeaturedLists(params), { wrapper })
 
     await waitFor(() => expect(result.current.isLoading).toBe(false))
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "get", url }),
-    )
+    expect(requests({ method: "get", url })).toHaveBeenMade()
     expect(result.current.data).toEqual(data)
   })
 })
