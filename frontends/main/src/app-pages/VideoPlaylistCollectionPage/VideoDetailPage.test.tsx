@@ -335,6 +335,7 @@ describe("VideoDetailPage", () => {
         streaming_url: "https://cdn.example.com/video/index.m3u8",
         duration: "120",
         cover_image_url: null,
+        license: null,
       },
     })
     renderPage({ video })
