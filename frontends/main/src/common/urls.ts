@@ -368,8 +368,8 @@ export const SEARCH_VIDEOS = querifiedSearchUrl({
  */
 /** Explore: the Explore page, behind the home-page-redesign flag. */
 export const EXPLORE = "/explore"
-/** Learn: free courses. */
-export const LEARN = SEARCH_FREE_COURSE
+/** Learn: the Learn page, behind the home-page-redesign flag. */
+export const LEARN = "/learn"
 /** Earn: certificates and credentials. */
 export const EARN = SEARCH_CERTIFICATE
 
