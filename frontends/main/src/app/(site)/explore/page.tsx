@@ -18,7 +18,7 @@ import {
   VIDEOS_PARAMS,
 } from "@/app-pages/ExplorePage/queryParams"
 import { prefetchDrawerResource } from "@/page-components/LearningResourceDrawer/prefetchDrawerResource"
-import ExploreFlagGate from "./ExploreFlagGate"
+import FlagGate from "@/page-components/FlagGate/FlagGate"
 
 /**
  * getMetadataAsync rather than standardizeMetadata: the cards open the
@@ -62,11 +62,11 @@ const Page: React.FC<AppPageProps<"/explore">> = async ({ searchParams }) => {
   }
 
   return (
-    <ExploreFlagGate>
+    <FlagGate flag={FeatureFlags.HomePageRedesign}>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <ExplorePage />
       </HydrationBoundary>
-    </ExploreFlagGate>
+    </FlagGate>
   )
 }
 
