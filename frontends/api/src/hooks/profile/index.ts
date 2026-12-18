@@ -5,40 +5,35 @@ import type {
   PatchedProfileRequest,
 } from "@mitodl/mit-learn-api-axios/v0"
 
-const useProfileQuery = (username: string) =>
+// The API serves only the requesting user's profile, at profiles/me/.
+const ME = "me"
+const profileMeKey = ["profiles", { username: ME }]
+
+const useProfileMeQuery = () =>
   useQuery<Profile>({
-    queryKey: ["profiles", { username }],
+    queryKey: profileMeKey,
     queryFn: async (): Promise<Profile> => {
       const response = await profilesApi.profilesRetrieve({
-        user__username: username,
+        user__username: ME,
       })
       return response.data
     },
   })
 
-const useProfileMutation = (username: string) => {
+const useProfileMeMutation = () => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (params: PatchedProfileRequest) => {
       return profilesApi.profilesPartialUpdate({
-        user__username: username,
+        user__username: ME,
         PatchedProfileRequest: params,
       })
     },
     onSuccess: (response) => {
-      queryClient.setQueryData(["profiles", { username }], response.data)
+      queryClient.setQueryData(profileMeKey, response.data)
     },
   })
 }
 
-const useProfileMeQuery = () => useProfileQuery("me")
-
-const useProfileMeMutation = () => useProfileMutation("me")
-
-export {
-  useProfileQuery,
-  useProfileMutation,
-  useProfileMeQuery,
-  useProfileMeMutation,
-}
+export { useProfileMeQuery, useProfileMeMutation }
 export type { Profile }
