@@ -1,9 +1,11 @@
 import React from "react"
-import { styled, VisuallyHidden } from "@mitodl/smoot-design"
+import { styled } from "@mitodl/smoot-design"
 import {
+  AID_SOURCE,
   INFO_BODY,
   INFO_LABEL,
   InfoPopoverButton,
+  SavingsAmount,
 } from "@/page-components/AppliedSavingsInfo/AppliedSavingsInfo"
 import { CardSurface } from "./TrackCard"
 import type { AppliedSavings } from "./enrollTypes"
@@ -119,7 +121,7 @@ const AppliedSavingsCard: React.FC<AppliedSavingsCardProps> = ({
   const { kind, sourceTitle } = breakdown
   // Only aid names itself; a credit is named by the purchase it spends, and
   // nothing else in the union carries a source to name.
-  const subLabel = sourceTitle ?? (kind === "aid" ? "Financial aid" : null)
+  const subLabel = sourceTitle ?? (kind === "aid" ? AID_SOURCE : null)
   const infoBody = INFO_BODY[kind]
 
   return (
@@ -138,14 +140,7 @@ const AppliedSavingsCard: React.FC<AppliedSavingsCardProps> = ({
             {subLabel ? <SubLabel>{subLabel}</SubLabel> : null}
           </SavingsLabel>
           <Deduction>
-            {/* The sign carries the meaning, so it is text rather than colour
-                alone. U+2212, not a hyphen: it is cut to the width and height
-                of the digits beside it, where a hyphen reads as a stray mark
-                against a number this large. Screen readers do not announce
-                either one reliably, hence the visually hidden word. */}
-            <VisuallyHidden>minus </VisuallyHidden>
-            <span aria-hidden="true">&minus; </span>
-            {breakdown.amountOff}
+            <SavingsAmount>{breakdown.amountOff}</SavingsAmount>
           </Deduction>
         </Row>
         <TotalRow>

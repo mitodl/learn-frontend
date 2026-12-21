@@ -17,9 +17,11 @@ import { basketQueries } from "api/mitxonline-hooks/baskets"
 import type { useAddDiscount } from "api/mitxonline-hooks/baskets"
 import { discountKind, formatMoney } from "@/common/mitxonline"
 import {
+  AID_SOURCE,
   INFO_BODY,
   INFO_LABEL,
   InfoPopoverButton,
+  SavingsAmount,
 } from "@/page-components/AppliedSavingsInfo/AppliedSavingsInfo"
 import { ReceiptCardHeading } from "@/page-components/ReceiptCard/ReceiptCard"
 import { CartCard } from "./CartCard"
@@ -76,7 +78,7 @@ const savingsDetail = (
   const kind = discountKind(discount)
   const source =
     kind === "aid"
-      ? "Financial aid"
+      ? AID_SOURCE
       : kind === "other" && !discount.automatic
         ? `Code: ${discount.discount_code}`
         : null
@@ -241,11 +243,7 @@ const OrderSummary: React.FC<
               ) : null}
             </SavingsTerm>
             <dd>
-              {/* U+2212 with a hidden word, as product pages write it: screen
-                  readers don't announce either sign reliably. */}
-              <VisuallyHidden>minus </VisuallyHidden>
-              <span aria-hidden="true">&minus; </span>
-              {formatMoney(discount)}
+              <SavingsAmount>{formatMoney(discount)}</SavingsAmount>
             </dd>
           </DiscountRow>
         ) : null}

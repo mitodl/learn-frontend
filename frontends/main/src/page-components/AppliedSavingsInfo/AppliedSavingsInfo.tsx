@@ -1,5 +1,5 @@
 import React from "react"
-import { styled, ActionButton } from "@mitodl/smoot-design"
+import { styled, ActionButton, VisuallyHidden } from "@mitodl/smoot-design"
 import { Popover } from "ol-components"
 import { RiInformation2Line } from "@remixicon/react"
 import type { DiscountKind } from "@/common/mitxonline"
@@ -7,6 +7,9 @@ import type { DiscountKind } from "@/common/mitxonline"
 const INFO_LABEL = "Applied savings"
 /** The `(i)` button's name; the row beside it already reads INFO_LABEL. */
 const INFO_BUTTON_LABEL = "About applied savings"
+
+/** The line under the label naming where aid savings come from. */
+const AID_SOURCE = "Financial aid"
 
 const INFO_BODY: Record<DiscountKind, string | null> = {
   credit:
@@ -82,4 +85,20 @@ const InfoPopoverButton: React.FC<{ body: string }> = ({ body }) => {
   )
 }
 
-export { INFO_BODY, INFO_LABEL, InfoPopoverButton }
+/**
+ * The amount off, signed. The sign carries the meaning, so it is text rather
+ * than colour alone. U+2212, not a hyphen: it is cut to the width and height of
+ * the digits beside it, where a hyphen reads as a stray mark. Screen readers do
+ * not announce either one reliably, hence the visually hidden word.
+ */
+const SavingsAmount: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => (
+  <>
+    <VisuallyHidden>minus </VisuallyHidden>
+    <span aria-hidden="true">&minus; </span>
+    {children}
+  </>
+)
+
+export { AID_SOURCE, INFO_BODY, INFO_LABEL, InfoPopoverButton, SavingsAmount }
