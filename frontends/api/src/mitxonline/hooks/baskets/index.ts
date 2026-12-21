@@ -34,15 +34,9 @@ const useAddToBasket = ({ meta }: MutationHookOptions = {}) => {
  * Hook to clear the user's basket.
  */
 const useClearBasket = ({ meta }: MutationHookOptions = {}) => {
-  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (): Promise<void> => {
       await basketsApi.basketsClearDestroy()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: basketQueries.current().queryKey,
-      })
     },
     meta,
   })
