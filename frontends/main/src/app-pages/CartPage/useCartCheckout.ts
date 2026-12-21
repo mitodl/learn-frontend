@@ -202,9 +202,9 @@ const useCartCheckout = ({
     // loaded (e.g. an address save's new tax, or another tab), show the new
     // one instead of paying.
     const latest = await queryClient.fetchQuery(basketQueries.current())
+    if (!active.current) return
     if (!sameBasket(basket, latest)) return stop(basketChange(basket, latest))
 
-    if (!active.current) return
     let payload
     try {
       payload = await checkout.mutateAsync()
@@ -237,7 +237,7 @@ const useCartCheckout = ({
     if (pending) return
     setPending(true)
     setNotice(null)
-    run().catch(() => stop("failed"))
+    run().catch(() => active.current && stop("failed"))
   }
 
   return { start, pending, notice, noticeRef }
