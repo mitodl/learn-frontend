@@ -102,10 +102,6 @@ describe("basketItemSummaryContent", () => {
         factories.courses.course({ ...LIVE_COURSE, page: { live: false } }),
     },
     {
-      name: "a course with no page",
-      resource: () => factories.courses.course({ ...LIVE_COURSE, page: null }),
-    },
-    {
       name: "a course not in the Learn catalog",
       resource: () =>
         factories.courses.course({

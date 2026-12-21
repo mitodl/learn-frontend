@@ -69,6 +69,19 @@ const ukProfile = (overrides: Partial<User> = {}) =>
 
 const UK_COUNTRIES = [{ code: "GB", name: "United Kingdom", states: [] }]
 
+/** `basket` as MITx Online returns it once `tax` applies to it. */
+const withTax = (
+  basket: BasketWithProduct,
+  tax: BasketWithProduct["taxes"][number],
+): BasketWithProduct => ({
+  ...basket,
+  taxes: [tax],
+  tax_amount: tax.tax_amount,
+  grand_total: (
+    Number(basket.discounted_price) + Number(tax.tax_amount)
+  ).toFixed(2),
+})
+
 /** The amount in the order summary's row labeled `label`. */
 const getSummaryAmount = (label: string) =>
   within(screen.getByRole("region", { name: "Order summary" }))
@@ -81,4 +94,5 @@ export {
   ukProfile,
   UK_ADDRESS,
   UK_COUNTRIES,
+  withTax,
 }

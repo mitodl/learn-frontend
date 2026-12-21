@@ -23,6 +23,7 @@ import {
   UK_ADDRESS,
   UK_COUNTRIES,
   ukProfile,
+  withTax,
 } from "./test-utils"
 
 const requests = (method: string, url: string) =>
@@ -136,14 +137,7 @@ describe("CartPage payment", () => {
     const tax = factories.baskets.taxLine()
     // MITx Online taxes the basket by the saved country.
     setMockResponse.patch(mitxUrls.userMe.get(), () => {
-      setBasket({
-        ...basket,
-        taxes: [tax],
-        tax_amount: tax.tax_amount,
-        grand_total: (
-          Number(basket.discounted_price) + Number(tax.tax_amount)
-        ).toFixed(2),
-      })
+      setBasket(withTax(basket, tax))
       return null
     })
     renderWithProviders(<CartPage />)
@@ -165,14 +159,7 @@ describe("CartPage payment", () => {
     const tax = factories.baskets.taxLine()
     // MITx Online taxes the basket by the saved country.
     setMockResponse.patch(mitxUrls.userMe.get(), () => {
-      setBasket({
-        ...basket,
-        taxes: [tax],
-        tax_amount: tax.tax_amount,
-        grand_total: (
-          Number(basket.discounted_price) + Number(tax.tax_amount)
-        ).toFixed(2),
-      })
+      setBasket(withTax(basket, tax))
       return null
     })
     const payload = factories.baskets.checkoutPayload()
@@ -460,14 +447,9 @@ describe("CartPage payment", () => {
   test("location-changed refreshes the summary and says the tax changed", async () => {
     const { basket, setBasket } = setupCart()
     // Checkout locates the learner somewhere taxed.
-    const tax = factories.baskets.taxLine({ tax_amount: "18.00" })
+    const taxed = withTax(basket, factories.baskets.taxLine())
     refuseCheckout(() => {
-      setBasket({
-        ...basket,
-        taxes: [tax],
-        tax_amount: "18.00",
-        grand_total: (Number(basket.discounted_price) + 18).toFixed(2),
-      })
+      setBasket(taxed)
       return { error: ErrorEnum.LocationChanged, location_changed: true }
     })
     renderWithProviders(<CartPage />)
@@ -478,9 +460,7 @@ describe("CartPage payment", () => {
       "The tax for your location changed. Please review your order summary, then continue to payment.",
     )
     await waitFor(() =>
-      expect(getSummaryAmount("Total")).toBe(
-        formatMoney(Number(basket.discounted_price) + 18),
-      ),
+      expect(getSummaryAmount("Total")).toBe(formatMoney(taxed.grand_total)),
     )
   })
 
@@ -621,15 +601,7 @@ describe("CartPage payment", () => {
     setCheckout(factories.baskets.checkoutPayload())
     renderWithProviders(<CartPage />)
     await continueButton()
-    const tax = factories.baskets.taxLine()
-    setBasket({
-      ...basket,
-      taxes: [tax],
-      tax_amount: tax.tax_amount,
-      grand_total: (
-        Number(basket.discounted_price) + Number(tax.tax_amount)
-      ).toFixed(2),
-    })
+    setBasket(withTax(basket, factories.baskets.taxLine()))
 
     await clickContinue()
 
