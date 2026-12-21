@@ -12,6 +12,7 @@ import { basketQueries, useCheckout } from "api/mitxonline-hooks/baskets"
 import { enrollmentKeys } from "api/mitxonline-hooks/enrollment"
 import { SILENCE_ERROR_TOAST } from "api/mutation-meta"
 import {
+  enrollmentAlertOrderUrl,
   legacyCartUrl,
   ORDER_ID_PARAM,
   ORDER_STATUS_PARAM,
@@ -19,7 +20,6 @@ import {
 } from "@/common/mitxonline"
 import { useConsumeSearchParamsOnce } from "@/common/useConsumeSearchParamsOnce"
 import type { RegisteredSearchParams } from "@/common/searchParams"
-import { DASHBOARD_HOME } from "@/common/urls"
 import { editableComplianceFields } from "@/page-components/ComplianceForm/complianceFields"
 import type { CartAddressState } from "./CartAddress"
 
@@ -78,16 +78,6 @@ const basketChange = (
   shown.discounted_price === latest?.discounted_price
     ? "taxChanged"
     : "basketChanged"
-
-/** The dashboard, showing its alert for an order in `status`. */
-const dashboardOrderUrl = (
-  status: (typeof OrderAlertStatus)["FULFILLED" | "PENDING"],
-  orderId: number,
-) =>
-  `${DASHBOARD_HOME}?${new URLSearchParams({
-    [ORDER_STATUS_PARAM]: status,
-    [ORDER_ID_PARAM]: String(orderId),
-  })}`
 
 /** Stripe's back arrow returns here with `order_status=canceled`. */
 const parseCanceled = (searchParams: RegisteredSearchParams) =>
@@ -199,7 +189,9 @@ const useCartCheckout = ({
       case ErrorEnum.PaymentPendingProcessing:
         if (body.order_id === undefined) return stop("failed")
         // The dashboard's alert follows the order until it settles.
-        router.push(dashboardOrderUrl(OrderAlertStatus.PENDING, body.order_id))
+        router.push(
+          enrollmentAlertOrderUrl(OrderAlertStatus.PENDING, body.order_id),
+        )
         return
       default:
         return stop("failed")
@@ -229,7 +221,7 @@ const useCartCheckout = ({
       // The dashboard's cached enrollments predate this one.
       queryClient.invalidateQueries({ queryKey: enrollmentKeys.root })
       router.push(
-        dashboardOrderUrl(OrderAlertStatus.FULFILLED, payload.order_id),
+        enrollmentAlertOrderUrl(OrderAlertStatus.FULFILLED, payload.order_id),
       )
     } else if (isStripePayload(payload.method)) {
       // Only follow an https URL, never e.g. `javascript:`.
