@@ -204,16 +204,15 @@ const ReceiptLinkAnchor = styled(UnderlinedLink)({
  * The order's receipt, from the success alerts. The processing alert has none:
  * the receipt page has no pending state and reads "Total Paid".
  */
-const ReceiptLink: React.FC<{ orderId?: number }> = ({ orderId }) =>
-  orderId === undefined ? null : (
-    <>
-      <br />
-      <ReceiptLinkAnchor color="red" href={receiptView(orderId)}>
-        <RiReceiptLine aria-hidden size={16} />
-        View receipt
-      </ReceiptLinkAnchor>
-    </>
-  )
+const ReceiptLink: React.FC<{ orderId: number }> = ({ orderId }) => (
+  <>
+    <br />
+    <ReceiptLinkAnchor color="red" href={receiptView(orderId)}>
+      <RiReceiptLine aria-hidden size={16} />
+      View receipt
+    </ReceiptLinkAnchor>
+  </>
+)
 
 const ConfirmingPaymentCopy: React.FC<{ title?: string }> = ({ title }) => (
   <>
