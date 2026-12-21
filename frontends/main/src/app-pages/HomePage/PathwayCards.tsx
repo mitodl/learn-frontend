@@ -6,7 +6,7 @@ import { useFeaturedLists } from "api/hooks/featuredLists"
 import { ResourceSummaryCard } from "@/page-components/SummaryCard/ResourceSummaryCard"
 import { EARN, EXPLORE, LEARN } from "@/common/urls"
 import { useExploreHref } from "@/common/useExploreHref"
-import CtaLink from "./CtaLink"
+import CtaLink from "@/page-components/CtaLink/CtaLink"
 import {
   ITEM_COUNT,
   PATHWAY_LISTS_PARAMS,
