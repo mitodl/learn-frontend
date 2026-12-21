@@ -1,10 +1,11 @@
 import React from "react"
 import { Link, styled } from "ol-components"
 import { Alert } from "@mitodl/smoot-design"
-import { EnrollmentErrorType, OrderAlertStatus } from "@/common/mitxonline"
 import {
-  ENROLLMENT_ERROR_COPY,
-  PAYMENT_ERROR_COPY,
+  ENROLLMENT_ERROR_LABEL,
+  ENROLL_BLOCKED_MESSAGE,
+  ENROLL_DUPLICATED_MESSAGE,
+  PAYMENT_CANCELED_MESSAGE,
 } from "@/common/mitxonline/enrollmentAlertCopy"
 import { DASHBOARD_MY_LEARNING } from "@/common/urls"
 import ErrorMessageWithSupport from "@/components/ErrorMessageWithSupport/ErrorMessageWithSupport"
@@ -23,7 +24,7 @@ const NOTICE_COPY: Record<
   // A cancel isn't an error, so it carries no "Payment Error" label.
   canceled: {
     severity: "warning",
-    message: PAYMENT_ERROR_COPY[OrderAlertStatus.CANCELED]?.message,
+    message: PAYMENT_CANCELED_MESSAGE,
   },
   basketChanged: {
     severity: "warning",
@@ -42,14 +43,14 @@ const NOTICE_COPY: Record<
   },
   blocked: {
     severity: "error",
-    label: ENROLLMENT_ERROR_COPY[EnrollmentErrorType.ENROLL_BLOCKED].label,
-    message: ENROLLMENT_ERROR_COPY[EnrollmentErrorType.ENROLL_BLOCKED].message,
+    label: ENROLLMENT_ERROR_LABEL,
+    message: ENROLL_BLOCKED_MESSAGE,
   },
   enrolled: {
     severity: "info",
     message: (
       <ErrorMessageWithSupport>
-        {ENROLLMENT_ERROR_COPY[EnrollmentErrorType.ENROLL_DUPLICATED].message}{" "}
+        {ENROLL_DUPLICATED_MESSAGE}{" "}
         <UnderlinedLink color="red" href={DASHBOARD_MY_LEARNING}>
           Go to My Learning
         </UnderlinedLink>

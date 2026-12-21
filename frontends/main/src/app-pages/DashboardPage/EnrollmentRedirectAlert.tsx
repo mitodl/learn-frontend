@@ -22,16 +22,17 @@ import {
   ORDER_STATUS_PARAM,
   ORDER_ID_PARAM,
   EnrollmentAlertStatus,
+  EnrollmentErrorType,
   legacyCartUrl,
   OrderAlertStatus,
 } from "@/common/mitxonline"
+import type { EnrollmentErrorTypeValue } from "@/common/mitxonline"
 import {
-  ENROLLMENT_ERROR_COPY,
-  GENERIC_ENROLLMENT_ERROR,
-  PAYMENT_ERROR_COPY,
-  PAYMENT_PROCESSING_COPY,
+  ENROLLMENT_ERROR_LABEL,
+  ENROLL_BLOCKED_MESSAGE,
+  ENROLL_DUPLICATED_MESSAGE,
+  PAYMENT_CANCELED_MESSAGE,
 } from "@/common/mitxonline/enrollmentAlertCopy"
-import type { ErrorAlertCopy } from "@/common/mitxonline/enrollmentAlertCopy"
 import {
   useConsumeSearchParamsOnce,
   type ConsumedSearchParamsResult,
@@ -45,6 +46,85 @@ type AlertRequest =
   | { kind: "paid"; orderId: number }
   | { kind: "paymentProcessing"; orderId?: number }
   | { kind: "paymentError"; copy: ErrorAlertCopy }
+
+type ErrorAlertCopy = {
+  label: string
+  message: string
+  /** Whether to follow the message with a "Contact Support" link. */
+  contactSupport: boolean
+  /**
+   * Whether to link back to the cart. A failed payment leaves the basket in
+   * place: MITx Online deletes it only once an order is fulfilled.
+   */
+  returnToCart?: boolean
+}
+
+const GENERIC_ENROLLMENT_ERROR: ErrorAlertCopy = {
+  label: ENROLLMENT_ERROR_LABEL,
+  message: "Something went wrong processing your enrollment.",
+  contactSupport: true,
+}
+
+/**
+ * Copy for each known `error_type`. Unknown types get GENERIC_ENROLLMENT_ERROR.
+ * The MITx Online types mirror the text MITx Online shows for the same
+ * message on its own pages.
+ */
+const ENROLLMENT_ERROR_COPY: Record<EnrollmentErrorTypeValue, ErrorAlertCopy> =
+  {
+    [EnrollmentErrorType.INVALID_ENROLLMENT_CODE]: {
+      label: ENROLLMENT_ERROR_LABEL,
+      message: "The Enrollment Code is incorrect or no longer available.",
+      contactSupport: true,
+    },
+    [EnrollmentErrorType.ENROLL_FAILED]: GENERIC_ENROLLMENT_ERROR,
+    [EnrollmentErrorType.ENROLL_BLOCKED]: {
+      label: ENROLLMENT_ERROR_LABEL,
+      message: ENROLL_BLOCKED_MESSAGE,
+      contactSupport: false,
+    },
+    [EnrollmentErrorType.ENROLL_DUPLICATED]: {
+      label: ENROLLMENT_ERROR_LABEL,
+      message: ENROLL_DUPLICATED_MESSAGE,
+      contactSupport: true,
+    },
+    [EnrollmentErrorType.PAYMENT_ERROR_UNKNOWN]: {
+      label: "Payment Error - ",
+      message: "Something went wrong completing your order.",
+      contactSupport: true,
+    },
+  }
+
+type OrderAlertStatusValue =
+  (typeof OrderAlertStatus)[keyof typeof OrderAlertStatus]
+
+/**
+ * Copy for an `order_status` that says the payment did not go through.
+ */
+const PAYMENT_ERROR_COPY: Partial<
+  Record<OrderAlertStatusValue, ErrorAlertCopy>
+> = {
+  [OrderAlertStatus.DECLINED]: {
+    label: "Payment Error - ",
+    message: "Your payment was declined. Please try again.",
+    contactSupport: false,
+    returnToCart: true,
+  },
+  [OrderAlertStatus.CANCELED]: {
+    label: "Payment Error - ",
+    message: PAYMENT_CANCELED_MESSAGE,
+    contactSupport: false,
+  },
+  [OrderAlertStatus.ERRORED]: {
+    label: "Payment Error - ",
+    message: "There was an error processing your payment. Please try again.",
+    contactSupport: true,
+    returnToCart: true,
+  },
+}
+
+const PAYMENT_PROCESSING_COPY =
+  "Your payment is being processed. Your enrollment will be updated once it is complete."
 
 /**
  * Look up copy by a value read from the URL. Only own keys count, so a param
