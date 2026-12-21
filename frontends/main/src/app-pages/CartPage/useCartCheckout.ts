@@ -148,6 +148,11 @@ const useCartCheckout = ({
     if (next) setFocusNotice((n) => n + 1)
   }
 
+  const refetchBasket = () =>
+    queryClient.invalidateQueries({
+      queryKey: basketQueries.current().queryKey,
+    })
+
   const handleRefusal = (error: unknown) => {
     const body = (error as AxiosError<CheckoutError>).response?.data
     switch (body?.error) {
@@ -165,22 +170,16 @@ const useCartCheckout = ({
       case ErrorEnum.EnrollBlocked:
         return stop("blocked")
       case ErrorEnum.DiscountInvalid:
-        queryClient.invalidateQueries({
-          queryKey: basketQueries.current().queryKey,
-        })
+        refetchBasket()
         return stop("priceChanged")
       case ErrorEnum.LocationChanged:
         // Checkout found a different tax than the basket last showed; the
         // refetch shows the new one.
-        queryClient.invalidateQueries({
-          queryKey: basketQueries.current().queryKey,
-        })
+        refetchBasket()
         return stop("taxChanged")
       case ErrorEnum.BasketEmpty:
         // Emptied elsewhere since Continue's refetch: show the empty cart.
-        queryClient.invalidateQueries({
-          queryKey: basketQueries.current().queryKey,
-        })
+        refetchBasket()
         return stop(null)
       case ErrorEnum.EnrollDuplicated:
         return stop("enrolled")
