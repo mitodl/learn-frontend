@@ -3,7 +3,10 @@ import { styled } from "ol-components"
 import { Button } from "@mitodl/smoot-design"
 import { RefundStatusEnum } from "@mitodl/mitxonline-api-axios/v0"
 import type { Order } from "@mitodl/mitxonline-api-axios/v0"
-import { ReceiptCard } from "@/page-components/ReceiptCard/ReceiptCard"
+import {
+  ReceiptCard,
+  ReceiptCardHeading,
+} from "@/page-components/ReceiptCard/ReceiptCard"
 import { formatMoney } from "@/common/mitxonline"
 import { formatReceiptDate } from "./receiptUtils"
 
@@ -14,13 +17,6 @@ const RefundCard = styled(ReceiptCard)(({ theme }) => ({
   [theme.breakpoints.down("sm")]: {
     gap: "12px",
   },
-}))
-
-const Heading = styled.h2(({ theme }) => ({
-  ...theme.typography.h5,
-  color: theme.custom.colors.darkGray2,
-  margin: 0,
-  [theme.breakpoints.down("sm")]: theme.typography.subtitle1,
 }))
 
 const Detail = styled.div({
@@ -194,7 +190,7 @@ const ReceiptRefundCard: React.FC<{
 
   return (
     <RefundCard className={className} as="section" aria-labelledby={headingId}>
-      <Heading id={headingId}>Refund</Heading>
+      <ReceiptCardHeading id={headingId}>Refund</ReceiptCardHeading>
       <Detail>
         <StatusRow>
           <StatusLabel>Refund Status</StatusLabel>

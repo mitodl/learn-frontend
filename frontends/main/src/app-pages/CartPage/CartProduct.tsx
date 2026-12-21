@@ -13,8 +13,10 @@ import {
   basketItemSummaryContent,
   productTitle,
 } from "./basketItemSummaryContent"
-import { ReceiptCard } from "@/page-components/ReceiptCard/ReceiptCard"
-import { CartCardHeading } from "./CartCard"
+import {
+  ReceiptCard,
+  ReceiptCardHeading,
+} from "@/page-components/ReceiptCard/ReceiptCard"
 
 const FallbackRow = styled.div({
   display: "flex",
@@ -81,7 +83,7 @@ const CartProduct: React.FC<{ item: BasketItemWithProduct }> = ({ item }) => {
     return (
       <ReceiptCard>
         <FallbackRow>
-          <CartCardHeading>{title}</CartCardHeading>
+          <ReceiptCardHeading>{title}</ReceiptCardHeading>
           <FallbackPrice>{formatMoney(item.product.price)}</FallbackPrice>
         </FallbackRow>
       </ReceiptCard>

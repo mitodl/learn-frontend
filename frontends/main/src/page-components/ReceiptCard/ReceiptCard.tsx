@@ -21,6 +21,17 @@ const ReceiptCard = styled.div(({ theme }) => ({
 }))
 
 /**
+ * A card's own heading. The receipt's red section headings are a different
+ * heading.
+ */
+const ReceiptCardHeading = styled.h2(({ theme }) => ({
+  ...theme.typography.h5,
+  color: theme.custom.colors.darkGray2,
+  margin: 0,
+  [theme.breakpoints.down("sm")]: theme.typography.subtitle1,
+}))
+
+/**
  * The Order / Customer / Payment cards read as one block: a 1px gap shows the
  * seams while only the outer corners are rounded.
  *
@@ -45,4 +56,4 @@ const ReceiptCardStack = styled.div({
   },
 })
 
-export { ReceiptCard, ReceiptCardStack }
+export { ReceiptCard, ReceiptCardHeading, ReceiptCardStack }

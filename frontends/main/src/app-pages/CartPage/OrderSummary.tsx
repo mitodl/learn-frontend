@@ -21,7 +21,8 @@ import {
   INFO_LABEL,
   InfoPopoverButton,
 } from "@/page-components/AppliedSavingsInfo/AppliedSavingsInfo"
-import { CartCard, CartCardHeading } from "./CartCard"
+import { ReceiptCardHeading } from "@/page-components/ReceiptCard/ReceiptCard"
+import { CartCard } from "./CartCard"
 
 const Rows = styled.dl({
   display: "flex",
@@ -220,7 +221,7 @@ const OrderSummary: React.FC<
   const savings = savingsDetail(basket.discounts[0]?.redeemed_discount)
   return (
     <CartCard aria-labelledby={headingId}>
-      <CartCardHeading id={headingId}>Order summary</CartCardHeading>
+      <ReceiptCardHeading id={headingId}>Order summary</ReceiptCardHeading>
       <Rows>
         <Row>
           <dt>Price</dt>

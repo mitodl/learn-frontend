@@ -16,7 +16,8 @@ import {
 } from "@/page-components/ComplianceForm/complianceFields"
 import type { ComplianceField } from "@/page-components/ComplianceForm/complianceFields"
 import ErrorMessageWithSupport from "@/components/ErrorMessageWithSupport/ErrorMessageWithSupport"
-import { CartCard, CartCardHeading } from "./CartCard"
+import { ReceiptCardHeading } from "@/page-components/ReceiptCard/ReceiptCard"
+import { CartCard } from "./CartCard"
 
 /**
  * - `summary`: the saved name and address, with Edit.
@@ -383,7 +384,7 @@ const CartAddress: React.FC<{
   return (
     <CartCard aria-labelledby={headingId}>
       <CardHeader>
-        <CartCardHeading id={headingId}>Name and address</CartCardHeading>
+        <ReceiptCardHeading id={headingId}>Name and address</ReceiptCardHeading>
         {/* A decline is final, so there is nothing left to explain. */}
         {address.view === "declined" ? null : <AddressIntro />}
       </CardHeader>
