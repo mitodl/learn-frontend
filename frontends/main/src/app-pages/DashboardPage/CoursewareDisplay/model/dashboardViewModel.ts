@@ -71,6 +71,8 @@ export type DashboardCourseEntry = {
   course: CourseWithCourseRunsSerializerV2
   enrollments: CourseRunEnrollmentV3[]
   contractId?: number
+  /** Sent with a B2B enrollment so the API knows which contract it is for. */
+  contractSlug?: string
   isContractPageResource?: boolean
   ancestorContext?: {
     programEnrollment?: V3UserProgramEnrollment
@@ -975,6 +977,7 @@ const buildCourseEntry = (
   enrollments: CourseRunEnrollmentV3[],
   opts: {
     contractId?: number
+    contractSlug?: string
     isContractPageResource?: boolean
     ancestorContext?: DashboardCourseEntry["ancestorContext"]
     /** Active variant selection, when a non-default variant is chosen. */
@@ -999,6 +1002,7 @@ const buildCourseEntry = (
     course,
     enrollments,
     contractId: opts.contractId,
+    contractSlug: opts.contractSlug,
     isContractPageResource: opts.isContractPageResource,
     ancestorContext: opts.ancestorContext,
     displayedEnrollment,

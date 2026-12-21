@@ -2496,7 +2496,10 @@ describe("ContractContent", () => {
       expect(mockB2bEnrollMutate).toHaveBeenCalledWith(
         expect.objectContaining({
           readable_id: normalizedCourse.courseruns[0].courseware_id,
-          B2BEnrollRequestRequest: { program_id: programA.readable_id },
+          B2BEnrollRequestRequest: {
+            program_id: programA.readable_id,
+            contract_slug: orgX.contracts[0].slug,
+          },
         }),
         expect.anything(),
       ),

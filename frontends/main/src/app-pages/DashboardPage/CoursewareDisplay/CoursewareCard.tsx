@@ -122,6 +122,7 @@ const CoursewareCard: React.FC<CoursewareCardProps> = (props) => {
         entry.displayedEnrollment,
       )}
       contractId={entry.contractId}
+      contractSlug={entry.contractSlug}
       ancestorContext={entry.ancestorContext}
       layout={layout}
       headingLevel={headingLevel}
@@ -137,6 +138,7 @@ const CoursewareCard: React.FC<CoursewareCardProps> = (props) => {
       displayedRun={entry.displayedRun ?? undefined}
       pastEnrollments={entry.pastEnrollments}
       contractId={entry.contractId}
+      contractSlug={entry.contractSlug}
       ancestorContext={entry.ancestorContext}
       layout={layout}
       headingLevel={headingLevel}

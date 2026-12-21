@@ -177,6 +177,7 @@ const useContractDashboardData = (
         .map((course) =>
           buildCourseEntry(course, enrollmentsByCourseId[course.id] ?? [], {
             contractId: contract.id,
+            contractSlug: contract.slug,
             ancestorContext: {
               programEnrollment,
               parentProgramReadableIds: [program.readable_id],
@@ -207,6 +208,7 @@ const useContractDashboardData = (
         .map((course) =>
           buildCourseEntry(course, enrollmentsByCourseId[course.id] ?? [], {
             contractId: contract.id,
+            contractSlug: contract.slug,
             variant: variantRunsLoading
               ? undefined
               : (selectedVariant ?? undefined),

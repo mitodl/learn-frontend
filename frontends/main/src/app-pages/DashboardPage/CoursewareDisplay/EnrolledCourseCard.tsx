@@ -52,6 +52,7 @@ import { EnrollmentStatusIcon } from "./EnrollmentStatus"
 import { mitxUserQueries } from "api/mitxonline-hooks/user"
 import { useQuery } from "@tanstack/react-query"
 import { getRunMenuItems } from "./runMenuItems"
+import { b2bEnrollRequestBody } from "./hooks/useEnrollmentHandler"
 import { useOrderIdForRun } from "@/common/mitxonline/useOrderIdForResource"
 import type { SimpleMenuItem } from "ol-components"
 import {
@@ -221,6 +222,7 @@ type EnrolledCourseCardProps = {
   enrollment: CourseRunEnrollmentV3
   siblingEnrollments?: CourseRunEnrollmentV3[]
   contractId?: number
+  contractSlug?: string
   ancestorContext?: {
     programEnrollment?: V3UserProgramEnrollment
     parentProgramReadableIds?: string[]
@@ -239,6 +241,7 @@ export const EnrolledCourseCard = ({
   enrollment,
   siblingEnrollments,
   contractId,
+  contractSlug,
   ancestorContext,
   layout = "default",
   headingLevel,
@@ -336,9 +339,10 @@ export const EnrolledCourseCard = ({
       createB2bEnrollment,
       {
         readable_id: run.courseware_id,
-        B2BEnrollRequestRequest: b2bProgramId
-          ? { program_id: b2bProgramId }
-          : undefined,
+        B2BEnrollRequestRequest: b2bEnrollRequestBody({
+          programId: b2bProgramId,
+          contractSlug,
+        }),
       },
       {
         onSettled: () => {
