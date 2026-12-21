@@ -476,7 +476,7 @@ describe("Learning resource info section parent course", () => {
     expect(link).toHaveAttribute("href", "/courses/o/test-course")
   })
 
-  test("Links a video playlist to its parent course URL", () => {
+  test("Links a video playlist's parent course to its Learn page", () => {
     const resource = factories.learningResources.videoPlaylist({
       video_playlist: {
         parent_title: "Test Course Title",
