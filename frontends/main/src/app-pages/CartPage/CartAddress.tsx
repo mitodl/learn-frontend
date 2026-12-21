@@ -8,6 +8,7 @@ import type { Country, User } from "@mitodl/mitxonline-api-axios/v0"
 import {
   ComplianceFormFields,
   REJECTED_FIELDS_INTRO,
+  REJECTED_HIDDEN_FIELD_INTRO,
   useComplianceForm,
 } from "@/page-components/ComplianceForm/ComplianceForm"
 import {
@@ -208,9 +209,7 @@ const RejectionNotice: React.FC<{
   return (
     <div ref={ref} tabIndex={-1}>
       <Alert severity="warning">
-        {onlyHiddenField
-          ? "We couldn't verify your address. Please review it and try again."
-          : REJECTED_FIELDS_INTRO}
+        {onlyHiddenField ? REJECTED_HIDDEN_FIELD_INTRO : REJECTED_FIELDS_INTRO}
       </Alert>
     </div>
   )

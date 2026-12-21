@@ -88,6 +88,13 @@ type ComplianceFormState = {
 const REJECTED_FIELDS_INTRO =
   "We couldn't verify some of your details. Please check the highlighted fields and try again."
 
+/**
+ * Introduces a form opened when the only rejected field is one the country
+ * doesn't show, so nothing is highlighted (`onlyHiddenFieldRejected`).
+ */
+const REJECTED_HIDDEN_FIELD_INTRO =
+  "We couldn't verify your address. Please review it and try again."
+
 const SelectPlaceholder = styled("span")(({ theme }) => ({
   color: theme.custom.colors.silverGrayDark,
 }))
@@ -431,5 +438,10 @@ const ComplianceFormFields: React.FC<{ form: ComplianceFormState }> = ({
   )
 }
 
-export { useComplianceForm, ComplianceFormFields, REJECTED_FIELDS_INTRO }
+export {
+  useComplianceForm,
+  ComplianceFormFields,
+  REJECTED_FIELDS_INTRO,
+  REJECTED_HIDDEN_FIELD_INTRO,
+}
 export type { UseComplianceFormOptions, ComplianceFormState }

@@ -391,7 +391,7 @@ describe("JustInTimeDialog", () => {
 
     expect(
       within(dialog).getByText(
-        "We couldn't verify your address. Please review it and submit again.",
+        "We couldn't verify your address. Please review it and try again.",
       ),
     ).toBeInTheDocument()
     expect(within(dialog).queryByRole("combobox", { name: "State" })).toBeNull()

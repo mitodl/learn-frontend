@@ -11,6 +11,7 @@ import NiceModal, { muiDialogV5 } from "@ebay/nice-modal-react"
 import {
   ComplianceFormFields,
   REJECTED_FIELDS_INTRO,
+  REJECTED_HIDDEN_FIELD_INTRO,
   useComplianceForm,
 } from "@/page-components/ComplianceForm/ComplianceForm"
 import type { ComplianceField } from "@/page-components/ComplianceForm/complianceFields"
@@ -84,7 +85,7 @@ const JustInTimeDialogInner: React.FC<JustInTimeDialogProps> = ({
   const intro = !openedForRejection
     ? "We need a bit more info before you can enroll."
     : form.onlyHiddenFieldRejected
-      ? "We couldn't verify your address. Please review it and submit again."
+      ? REJECTED_HIDDEN_FIELD_INTRO
       : REJECTED_FIELDS_INTRO
 
   return (
