@@ -19,15 +19,15 @@ export const STARTING_SOON_COUNT = 5
 /**
  * Free courses, soonest start first. Only courses with a future run have a
  * start date to sort by; the rest follow them, so the section drops them.
- * Asks for more than it shows, in case a start date has passed since the
- * search index was last updated.
+ * Asks for more than it shows: the index sets a start date only when a course
+ * is loaded, so dates that have since passed sort first and are dropped too.
  */
 export const STARTING_SOON_PARAMS: LearningResourcesSearchApiLearningResourcesSearchRetrieveRequest =
   {
     resource_type_group: ["course"],
     free: true,
     sortby: "upcoming",
-    limit: 10,
+    limit: 30,
   }
 
 /** Featured Courses' slot. The home page's Learn card shows the same one. */
