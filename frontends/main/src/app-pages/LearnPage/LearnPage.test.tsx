@@ -1,7 +1,16 @@
 import React from "react"
 import { setMockResponse, urls } from "api/test-utils"
-import { renderWithProviders, screen, user, within } from "@/test-utils"
+import { testimonials as testimonialFactories } from "api/test-utils/factories"
+import type { Attestation } from "api/v0"
+import {
+  renderWithProviders,
+  screen,
+  user,
+  waitFor,
+  within,
+} from "@/test-utils"
 import { ABOUT, EARN, RECOMMENDER_QUERY_PARAM, SUPPORT } from "@/common/urls"
+import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
 import LearnPage from "./LearnPage"
 import { ONLINE_COURSES, SELF_STUDY_COURSES } from "./links"
 
@@ -10,8 +19,14 @@ jest.mock("@/common/analytics/posthog", () => ({
   initPostHog: jest.fn(),
 }))
 
-const setup = () => {
+const setup = (stories: Attestation[] = []) => {
   setMockResponse.get(urls.userMe.get(), { is_authenticated: false })
+  setMockResponse.get(urls.testimonials.list(FEATURED_TESTIMONIAL_PARAMS), {
+    count: stories.length,
+    next: null,
+    previous: null,
+    results: stories,
+  })
   return renderWithProviders(<LearnPage />)
 }
 
@@ -141,5 +156,24 @@ describe("LearnPage", () => {
     expect(
       screen.getByRole("link", { name: "Browse credentials" }),
     ).toHaveAttribute("href", EARN)
+  })
+
+  test("From Our Community shows the featured learner stories", async () => {
+    const story = testimonialFactories.testimonial({
+      quote: "Nobody made me feel I didn’t belong.",
+    })
+    setup([story])
+    await screen.findByText(`“${story.quote}”`)
+    screen.getByRole("heading", { level: 2, name: "From Our Community" })
+  })
+
+  test("From Our Community is left out when there are no stories", async () => {
+    setup([])
+    // While the stories load, the title shows above a placeholder.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "From Our Community" }),
+      ).not.toBeInTheDocument(),
+    )
   })
 })

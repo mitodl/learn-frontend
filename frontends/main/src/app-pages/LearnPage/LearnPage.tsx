@@ -6,6 +6,7 @@ import AiRecommendationBotDrawer from "@/page-components/AiChat/AiRecommendation
 import HeroSection from "./HeroSection"
 import OpenEducationStrip from "./OpenEducationStrip"
 import TwoWaysSection from "./TwoWaysSection"
+import CommunitySection from "./CommunitySection"
 import EarnBanner from "./EarnBanner"
 
 const LearningResourceDrawer = dynamic(
@@ -24,6 +25,7 @@ const LearnPage: React.FC = () => (
     <HeroSection />
     <OpenEducationStrip />
     <TwoWaysSection />
+    <CommunitySection />
     <EarnBanner />
   </>
 )

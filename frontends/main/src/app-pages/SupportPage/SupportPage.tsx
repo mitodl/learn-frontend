@@ -1,6 +1,7 @@
 "use client"
 
 import React from "react"
+import dynamic from "next/dynamic"
 import { styled } from "ol-components"
 import HeroSection from "./HeroSection"
 import GivingOpportunitiesSection from "./GivingOpportunitiesSection"
@@ -8,6 +9,12 @@ import LetterSection from "./LetterSection"
 import TestimonialSection from "./TestimonialSection"
 import ImpactMetricsSection from "./ImpactMetricsSection"
 import ImpactReportsSection from "./ImpactReportsSection"
+
+/** For a story's "Explore the …" link to a resource without its own page. */
+const LearningResourceDrawer = dynamic(
+  () =>
+    import("@/page-components/LearningResourceDrawer/LearningResourceDrawer"),
+)
 
 /**
  * On phones the sections below the hero are separated by 40px of white, as
@@ -31,6 +38,7 @@ const Body = styled.div(({ theme }) => ({
  */
 const SupportPage: React.FC = () => (
   <>
+    <LearningResourceDrawer />
     <HeroSection />
     <Body>
       <LetterSection />
