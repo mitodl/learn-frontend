@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2026.12.22.1] - 2026-12-22
+
+### Changes
+
+- **Send the contract slug with B2B enrollments from the contract dashboard** (#6) by gumaerc@mit.edu
+
 ## [2026.12.21.1] - 2026-12-21
 
 ### Changes
