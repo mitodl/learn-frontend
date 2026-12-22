@@ -20,7 +20,10 @@ import {
   RECOMMENDER_QUERY_PARAM,
   SUPPORT,
 } from "@/common/urls"
+import { FeatureFlags } from "@/common/feature_flags"
+import { useFeatureFlag } from "@/common/useFeatureFlag"
 import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
+import { OCW_GIVE_URL } from "@/app-pages/EducatorPage/links"
 import LearnPage from "./LearnPage"
 import {
   FREE_COURSES,
@@ -41,6 +44,9 @@ jest.mock("@/common/analytics/posthog", () => ({
   capturePostHog: jest.fn(),
   initPostHog: jest.fn(),
 }))
+
+jest.mock("@/common/useFeatureFlag")
+const mockUseFeatureFlag = jest.mocked(useFeatureFlag)
 
 /** A department; `linked: false` leaves it without a page. */
 const department = (id: string, linked = true) =>
@@ -201,7 +207,7 @@ describe("LearnPage", () => {
     ).toBeInTheDocument()
   })
 
-  test("the open-education strip counts its years and links to About and Support", () => {
+  test("the open-education strip counts its years and links to About", () => {
     jest.useFakeTimers({ now: new Date("2027-06-01T12:00:00Z") })
     setup()
     const strip = screen.getByRole("complementary", {
@@ -215,10 +221,23 @@ describe("LearnPage", () => {
         name: "Our commitment to open learning",
       }),
     ).toHaveAttribute("href", ABOUT)
-    expect(
-      within(strip).getByRole("link", { name: "Support our mission" }),
-    ).toHaveAttribute("href", SUPPORT)
   })
+
+  test.each([
+    { supportPageOn: true, href: SUPPORT },
+    { supportPageOn: false, href: OCW_GIVE_URL },
+  ])(
+    "Support our mission links to $href when the Support page flag is $supportPageOn",
+    ({ supportPageOn, href }) => {
+      mockUseFeatureFlag.mockImplementation(
+        (flag) => flag === FeatureFlags.SupportPage && supportPageOn,
+      )
+      setup()
+      expect(
+        screen.getByRole("link", { name: "Support our mission" }),
+      ).toHaveAttribute("href", href)
+    },
+  )
 
   test("the two ways to study link to their searches", () => {
     setup()
