@@ -9,6 +9,13 @@ export const FREE_COURSE_PARAMS = {
 /** All free courses: where Featured Courses' "Browse all courses" goes. */
 export const FREE_COURSES = querifiedSearchUrl(FREE_COURSE_PARAMS)
 
+/**
+ * Where Recommended Path's "View learning path" goes. Empty for now: learning
+ * path pages are only for editors, so there is no public page to send
+ * learners to. The button is hidden while this is empty.
+ */
+export const RECOMMENDED_PATH_URL: string = ""
+
 /** Starting Soon's courses on the search page, under its "Upcoming" sort. */
 export const UPCOMING_COURSES = querifiedSearchUrl({
   ...FREE_COURSE_PARAMS,

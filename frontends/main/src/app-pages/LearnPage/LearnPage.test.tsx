@@ -29,9 +29,12 @@ import {
   UPCOMING_COURSES,
 } from "./links"
 import {
-  FEATURED_COURSES_PARAMS,
+  FEATURED_COURSES_SLUG,
+  LEARN_LISTS_PARAMS,
+  RECOMMENDED_PATH_SLUG,
   STARTING_SOON_PARAMS,
   featuredCourseIds,
+  recommendedPathIds,
 } from "./queryParams"
 
 jest.mock("@/common/analytics/posthog", () => ({
@@ -56,46 +59,61 @@ const startingCourse = (title: string, days: number) =>
   })
 const DAY = 24 * 60 * 60 * 1000
 
-const setup = ({
-  featured = [],
-  stories = [],
-  departments = [],
-  courses = [],
-}: {
-  /** The `learn` slot's courses, in order; none leaves the slot empty. */
-  featured?: LearningResource[]
-  stories?: Attestation[]
-  departments?: LearningResourceBaseDepartment[]
-  courses?: LearningResource[]
-} = {}) => {
-  setMockResponse.get(urls.userMe.get(), { is_authenticated: false })
-  // The API leaves out a slot with no learning path.
-  const lists = featured.length
-    ? [
-        {
-          slug: "learn",
-          resource_list_id: 100,
-          title: "Featured free courses",
-          description: "",
-          resource_ids: featured.map((course) => course.id),
-        },
-      ]
-    : []
-  setMockResponse.get(urls.featuredLists.list(FEATURED_COURSES_PARAMS), {
-    count: lists.length,
-    next: null,
-    previous: null,
-    results: lists,
-  })
-  const ids = featuredCourseIds(lists)
-  // Not in the slot's order: the section puts them back in it.
-  const shown = featured.filter((course) => ids.includes(course.id)).reverse()
+/** A slot as the API returns it: only slots with a learning path. */
+const slot = (slug: string, title: string, items: LearningResource[]) => ({
+  slug,
+  resource_list_id: 100,
+  title,
+  description: `About ${title}.`,
+  resource_ids: items.map((item) => item.id),
+})
+
+/**
+ * The bulk request for a slot's courses, answered out of the slot's order:
+ * the sections put them back in it.
+ */
+const mockCourses = (ids: number[], items: LearningResource[]) => {
+  const shown = items.filter((item) => ids.includes(item.id)).reverse()
   setMockResponse.get(urls.learningResources.list({ resource_id: ids }), {
     count: shown.length,
     next: null,
     previous: null,
     results: shown,
   })
+}
+
+const setup = ({
+  featured = [],
+  path = [],
+  stories = [],
+  departments = [],
+  courses = [],
+}: {
+  /** The `learn` slot's courses, in order; none leaves the slot empty. */
+  featured?: LearningResource[]
+  /** The recommended path's courses, in order; none leaves its slot empty. */
+  path?: LearningResource[]
+  stories?: Attestation[]
+  departments?: LearningResourceBaseDepartment[]
+  courses?: LearningResource[]
+} = {}) => {
+  setMockResponse.get(urls.userMe.get(), { is_authenticated: false })
+  const lists = [
+    ...(featured.length
+      ? [slot(FEATURED_COURSES_SLUG, "Featured free courses", featured)]
+      : []),
+    ...(path.length
+      ? [slot(RECOMMENDED_PATH_SLUG, "Introductory programming", path)]
+      : []),
+  ]
+  setMockResponse.get(urls.featuredLists.list(LEARN_LISTS_PARAMS), {
+    count: lists.length,
+    next: null,
+    previous: null,
+    results: lists,
+  })
+  mockCourses(featuredCourseIds(lists), featured)
+  mockCourses(recommendedPathIds(lists), path)
   setMockResponse.get(urls.search.resources(STARTING_SOON_PARAMS), {
     count: courses.length,
     next: null,
@@ -385,5 +403,61 @@ describe("LearnPage", () => {
     expect(
       screen.queryByRole("heading", { name: "Featured Courses" }),
     ).not.toBeInTheDocument()
+  })
+
+  test("Recommended Path lists the path's courses in order", async () => {
+    const path = [1, 2, 3, 4, 5].map((n) =>
+      resourceFactories.course({
+        title: `Path course ${n}`,
+        platform: { code: "ocw", name: "MIT OpenCourseWare" },
+      }),
+    )
+    setup({ path })
+    const section = (
+      await screen.findByRole("heading", { name: "Introductory programming" })
+    ).closest("section")!
+    within(section).getByText("Recommended path")
+    within(section).getByText("About Introductory programming.")
+    within(section).getByText("5 courses / Self-study", {
+      normalizer: (t) => t.replace(/\s+/g, " "),
+    })
+    const steps = within(section).getByRole("list", {
+      name: "Introductory programming courses",
+    })
+    await waitFor(() =>
+      expect(
+        within(steps)
+          .getAllByRole("heading")
+          .map((heading) => heading.textContent),
+      ).toEqual([1, 2, 3, 4, 5].map((n) => `Path course ${n}`)),
+    )
+    // No public page for a learning path yet.
+    expect(
+      within(section).queryByRole("link", { name: "View learning path" }),
+    ).toBeNull()
+  })
+
+  test("Recommended Path leaves out Self-study when a course isn't on OCW", async () => {
+    setup({
+      path: [
+        resourceFactories.course({
+          platform: { code: "ocw", name: "MIT OpenCourseWare" },
+        }),
+        resourceFactories.course({
+          platform: { code: "mitxonline", name: "MITx Online" },
+        }),
+      ],
+    })
+    await screen.findByText("2 courses")
+  })
+
+  test("Recommended Path is left out while its slot is empty", async () => {
+    setup()
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "From Our Community" }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(screen.queryByText("Recommended path")).not.toBeInTheDocument()
   })
 })
