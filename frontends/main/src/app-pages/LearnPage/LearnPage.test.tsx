@@ -1,7 +1,11 @@
 import React from "react"
 import { setMockResponse, urls } from "api/test-utils"
-import { testimonials as testimonialFactories } from "api/test-utils/factories"
+import {
+  learningResources as resourceFactories,
+  testimonials as testimonialFactories,
+} from "api/test-utils/factories"
 import type { Attestation } from "api/v0"
+import type { LearningResourceBaseDepartment } from "api"
 import {
   renderWithProviders,
   screen,
@@ -9,7 +13,13 @@ import {
   waitFor,
   within,
 } from "@/test-utils"
-import { ABOUT, EARN, RECOMMENDER_QUERY_PARAM, SUPPORT } from "@/common/urls"
+import {
+  ABOUT,
+  DEPARTMENTS,
+  EARN,
+  RECOMMENDER_QUERY_PARAM,
+  SUPPORT,
+} from "@/common/urls"
 import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
 import LearnPage from "./LearnPage"
 import { ONLINE_COURSES, SELF_STUDY_COURSES } from "./links"
@@ -19,8 +29,30 @@ jest.mock("@/common/analytics/posthog", () => ({
   initPostHog: jest.fn(),
 }))
 
-const setup = (stories: Attestation[] = []) => {
+/** A department; `linked: false` leaves it without a page. */
+const department = (id: string, linked = true) =>
+  resourceFactories.department({
+    department_id: id,
+    name: `Department ${id}`,
+    channel_url: linked ? `https://learn.mit.edu/c/department/${id}/` : null,
+  })
+
+const setup = (
+  stories: Attestation[] = [],
+  departments: LearningResourceBaseDepartment[] = [],
+) => {
   setMockResponse.get(urls.userMe.get(), { is_authenticated: false })
+  // Two schools, as departments come grouped by school.
+  const half = Math.ceil(departments.length / 2)
+  setMockResponse.get(urls.schools.list(), {
+    count: 2,
+    next: null,
+    previous: null,
+    results: [
+      resourceFactories.school({ departments: departments.slice(0, half) }),
+      resourceFactories.school({ departments: departments.slice(half) }),
+    ],
+  })
   setMockResponse.get(urls.testimonials.list(FEATURED_TESTIMONIAL_PARAMS), {
     count: stories.length,
     next: null,
@@ -175,5 +207,45 @@ describe("LearnPage", () => {
         screen.queryByRole("heading", { name: "From Our Community" }),
       ).not.toBeInTheDocument(),
     )
+  })
+
+  test("Browse by Department shows the first 12 departments by number", async () => {
+    const ids = ["HST", "10", "2", "21A", "1", "21G", "7", "CMS-W", "9"]
+    setup(
+      [],
+      [
+        ...ids.map((id) => department(id)),
+        ...["18", "14", "15", "8", "6"].map((id) => department(id)),
+        department("3", false),
+      ],
+    )
+    const section = (
+      await screen.findByRole("heading", { name: "Browse by Department" })
+    ).closest("section")!
+    const tiles = within(section).getAllByRole("listitem")
+    expect(tiles.map((tile) => tile.textContent)).toEqual(
+      ["1", "2", "6", "7", "8", "9", "10", "14", "15", "18", "21A", "21G"].map(
+        (id) => `${id} Department ${id}`,
+      ),
+    )
+    expect(
+      within(section).getByRole("link", { name: "1 Department 1" }),
+    ).toHaveAttribute("href", "/c/department/1")
+    // Next's Link drops the trailing slash.
+    expect(
+      within(section).getByRole("link", { name: "All departments" }),
+    ).toHaveAttribute("href", DEPARTMENTS.replace(/\/$/, ""))
+  })
+
+  test("Browse by Department is left out without department pages", async () => {
+    setup([], [department("1", false)])
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "From Our Community" }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(
+      screen.queryByRole("heading", { name: "Browse by Department" }),
+    ).not.toBeInTheDocument()
   })
 })

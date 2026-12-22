@@ -2,6 +2,7 @@ import type React from "react"
 import { renderWithProviders, screen } from "@/test-utils"
 import { setMockResponse, urls } from "api/test-utils"
 import { testimonialsQueries } from "api/hooks/testimonials"
+import { schoolQueries } from "api/hooks/learningResources"
 import { FeatureFlags } from "@/common/feature_flags"
 import { getServerFlags } from "@/common/serverFeatureFlags"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
@@ -43,15 +44,23 @@ describe("learn page.tsx", () => {
       previous: null,
       results: [],
     })
+    setMockResponse.get(urls.schools.list(), {
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    })
   })
 
-  test("prefetches the learner stories when the redesign is on", async () => {
+  test("prefetches the stories and departments when the redesign is on", async () => {
     jest
       .mocked(getServerFlags)
       .mockResolvedValue({ [FeatureFlags.HomePageRedesign]: true })
-    expect(await prefetchedKeys()).toContainEqual(
+    const keys = await prefetchedKeys()
+    expect(keys).toContainEqual(
       testimonialsQueries.list(FEATURED_TESTIMONIAL_PARAMS).queryKey,
     )
+    expect(keys).toContainEqual(schoolQueries.list().queryKey)
   })
 
   test("prefetches nothing when the redesign is off", async () => {
