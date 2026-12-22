@@ -5,7 +5,7 @@ import { testimonialsQueries } from "api/hooks/testimonials"
 import { standardizeMetadata } from "@/common/metadata"
 import { getQueryClient } from "@/app/getQueryClient"
 import SupportPage from "@/app-pages/SupportPage/SupportPage"
-import { FEATURED_TESTIMONIAL_PARAMS } from "@/app-pages/SupportPage/queryParams"
+import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
 import { FeatureFlags } from "@/common/feature_flags"
 import FlagGate from "@/page-components/FlagGate/FlagGate"
 

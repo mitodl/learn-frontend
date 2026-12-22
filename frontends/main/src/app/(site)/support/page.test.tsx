@@ -6,7 +6,7 @@ import { testimonialsQueries } from "api/hooks/testimonials"
 import type { Attestation } from "api/v0"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
 import { useFeatureFlagsSettled } from "@/common/useFeatureFlagsSettled"
-import { FEATURED_TESTIMONIAL_PARAMS } from "@/app-pages/SupportPage/queryParams"
+import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
 import Page, { metadata } from "./page"
 
 jest.mock("@/common/useFeatureFlagsSettled", () => ({

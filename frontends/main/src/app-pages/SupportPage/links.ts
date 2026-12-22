@@ -23,6 +23,3 @@ export const IMPACT_REPORT_URLS = {
   2025: "https://impact-openlearning.mit.edu/2024-2025-open-learning-impact-report",
   2024: "https://impact-openlearning.mit.edu/2024-open-learning-report",
 }
-
-export const FREESIA_STORY_URL =
-  "https://news.mit.edu/2025/teen-builds-vr-prototype-thanks-to-mit-opencourseware-1217"

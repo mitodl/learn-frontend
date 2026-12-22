@@ -1,13 +1,19 @@
+import type React from "react"
 import { renderWithProviders, screen } from "@/test-utils"
 import { setMockResponse, urls } from "api/test-utils"
+import { testimonialsQueries } from "api/hooks/testimonials"
+import { FeatureFlags } from "@/common/feature_flags"
+import { getServerFlags } from "@/common/serverFeatureFlags"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
 import { useFeatureFlagsSettled } from "@/common/useFeatureFlagsSettled"
+import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
 import Page, { generateMetadata } from "./page"
 
 jest.mock("@/common/useFeatureFlagsSettled", () => ({
   useFeatureFlagsSettled: jest.fn(),
 }))
 jest.mock("@/common/useFeatureFlag")
+jest.mock("@/common/serverFeatureFlags", () => ({ getServerFlags: jest.fn() }))
 jest.mock("@/app/getQueryClient", () => {
   const actual = jest.requireActual("@/app/getQueryClient")
   return {
@@ -18,7 +24,43 @@ jest.mock("@/app/getQueryClient", () => {
 
 const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) }
 
+/** The query keys the route dehydrates for the client. */
+const prefetchedKeys = async () => {
+  const element = (await Page(props)) as React.ReactElement<{
+    children: React.ReactElement<{
+      state: { queries: { queryKey: unknown }[] }
+    }>
+  }>
+  return element.props.children.props.state.queries.map((q) => q.queryKey)
+}
+
 describe("learn page.tsx", () => {
+  beforeEach(() => {
+    jest.mocked(getServerFlags).mockResolvedValue({})
+    setMockResponse.get(urls.testimonials.list(FEATURED_TESTIMONIAL_PARAMS), {
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    })
+  })
+
+  test("prefetches the learner stories when the redesign is on", async () => {
+    jest
+      .mocked(getServerFlags)
+      .mockResolvedValue({ [FeatureFlags.HomePageRedesign]: true })
+    expect(await prefetchedKeys()).toContainEqual(
+      testimonialsQueries.list(FEATURED_TESTIMONIAL_PARAMS).queryKey,
+    )
+  })
+
+  test("prefetches nothing when the redesign is off", async () => {
+    jest
+      .mocked(getServerFlags)
+      .mockResolvedValue({ [FeatureFlags.HomePageRedesign]: false })
+    expect(await prefetchedKeys()).toEqual([])
+  })
+
   test("renders the Learn page when the home page redesign is on", async () => {
     jest.mocked(useFeatureFlagsSettled).mockReturnValue(true)
     jest.mocked(useFeatureFlag).mockReturnValue(true)
