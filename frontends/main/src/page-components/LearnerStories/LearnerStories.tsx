@@ -32,8 +32,9 @@ export const useFeaturedStories = () => {
 }
 
 /**
- * Without an S3 bucket, media URLs are paths on the API host ("/media/...");
- * with one they are already absolute. Resolve both against the API.
+ * Without S3 storage (the backend's MITOL_USE_S3), media URLs are paths on the
+ * API host ("/media/..."); with it they are already absolute. Resolve both
+ * against the API.
  */
 const mediaUrl = (url: string) =>
   new URL(url, env("NEXT_PUBLIC_MITOL_API_BASE_URL")).toString()
