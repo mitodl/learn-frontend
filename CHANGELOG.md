@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2026.12.22.4] - 2026-12-22
+
+### Changes
+
+- **Use correct heading levels on the Terms of Service page** (#18) by christopher.chudzicki@gmail.com
+
 ## [2026.12.22.3] - 2026-12-22
 
 ### Changes
