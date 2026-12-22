@@ -6,6 +6,9 @@ export const FREE_COURSE_PARAMS = {
   free: "true",
 }
 
+/** All free courses: where Featured Courses' "Browse all courses" goes. */
+export const FREE_COURSES = querifiedSearchUrl(FREE_COURSE_PARAMS)
+
 /** Starting Soon's courses on the search page, under its "Upcoming" sort. */
 export const UPCOMING_COURSES = querifiedSearchUrl({
   ...FREE_COURSE_PARAMS,
