@@ -110,6 +110,17 @@ describe("SimpleSelectField autofill", () => {
     )
   })
 
+  // Laid out against a more distant ancestor, the absolutely positioned
+  // select can sit past that ancestor's edge and give it a scrollbar.
+  test("positions the autofill select against the field's root", () => {
+    setupAutofill()
+    const root = screen.getByText("Select Example").parentElement
+    expect(root).toHaveStyle({ position: "relative" })
+    expect(root).toContainElement(
+      document.querySelector<HTMLElement>('select[autocomplete="country"]'),
+    )
+  })
+
   test("adds no control for assistive technology", () => {
     setupAutofill()
     expect(screen.getAllByRole("combobox")).toHaveLength(1)

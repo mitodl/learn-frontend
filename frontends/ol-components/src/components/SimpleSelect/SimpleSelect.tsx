@@ -1,6 +1,7 @@
 import React from "react"
 import styled from "@emotion/styled"
-import { Select, SelectField } from "../SelectField/SelectField"
+import { Select } from "../SelectField/SelectField"
+import { FormFieldWrapper } from "../FormHelpers/FormHelpers"
 import type {
   SelectChangeEvent,
   SelectProps,
@@ -117,12 +118,18 @@ type SimpleSelectFieldProps<V = unknown> = Pick<
   autoComplete?: React.SelectHTMLAttributes<HTMLSelectElement>["autoComplete"]
 }
 
-/** Visually hidden; it exists only for browser autofill. */
+/**
+ * Visually hidden; it exists only for browser autofill. Pinned to a corner of
+ * the field's root, its containing block, so it scrolls with the field. Laid
+ * out against a more distant ancestor, it can sit past that ancestor's edge
+ * and give it a scrollbar.
+ */
 const AutofillSelect = styled.select({
   position: "absolute",
+  top: 0,
+  left: 0,
   width: "1px",
   height: "1px",
-  margin: "-1px",
   padding: 0,
   border: 0,
   overflow: "hidden",
@@ -138,6 +145,13 @@ const AutofillSelect = styled.select({
 const SimpleSelectField = function <V = unknown>({
   options,
   autoComplete,
+  label,
+  required,
+  className,
+  fullWidth,
+  error,
+  errorText,
+  helpText,
   ...others
 }: SimpleSelectFieldProps<V>) {
   /**
@@ -152,46 +166,64 @@ const SimpleSelectField = function <V = unknown>({
     others.onChange?.(autofilled as SelectChangeEvent<V>, null)
   }
   return (
-    <>
-      <SelectField {...others}>
-        {options.map(({ value, label, ...itemProps }) => (
-          <MenuItem size={others.size} value={value} key={value} {...itemProps}>
-            {label}
-          </MenuItem>
-        ))}
-      </SelectField>
-      {autoComplete ? (
-        /**
-         * Autofill can't operate the custom dropdown above, so a native
-         * <select> takes the fill. MUI's own hidden <input> doesn't serve:
-         * Firefox skips invisible inputs but fills invisible selects, which
-         * is how it supports custom dropdowns. A <select> also lets the
-         * browser match a saved value to an option by its label ("MA" or
-         * "Massachusetts" to the option labelled "Massachusetts").
-         */
-        <AutofillSelect
-          autoComplete={autoComplete}
-          value={typeof others.value === "string" ? others.value : ""}
-          onChange={handleAutofill}
-          disabled={others.disabled || others.readOnly}
-          aria-hidden
-          tabIndex={-1}
-        >
-          {/* Disabled so a fill can't choose it and empty the field. */}
-          <option value="" disabled>
-            None
-          </option>
-          {options
-            // An empty-valued option is a placeholder, which "None" covers.
-            .filter(({ value }) => value !== "")
-            .map(({ value, label, disabled }) => (
-              <option key={value} value={value} disabled={disabled}>
-                {typeof label === "string" ? label : value}
-              </option>
+    <FormFieldWrapper
+      label={label}
+      required={required}
+      className={className}
+      fullWidth={fullWidth}
+      error={error}
+      errorText={errorText}
+      helpText={helpText}
+    >
+      {(childProps) => (
+        <>
+          <Select displayEmpty label={label} {...childProps} {...others}>
+            {options.map(({ value, label, ...itemProps }) => (
+              <MenuItem
+                size={others.size}
+                value={value}
+                key={value}
+                {...itemProps}
+              >
+                {label}
+              </MenuItem>
             ))}
-        </AutofillSelect>
-      ) : null}
-    </>
+          </Select>
+          {autoComplete ? (
+            /**
+             * Autofill can't operate the custom dropdown above, so a native
+             * <select> takes the fill. MUI's own hidden <input> doesn't
+             * serve: Firefox skips invisible inputs but fills invisible
+             * selects, which is how it supports custom dropdowns. A <select>
+             * also lets the browser match a saved value to an option by its
+             * label ("MA" or "Massachusetts" to the option labelled
+             * "Massachusetts").
+             */
+            <AutofillSelect
+              autoComplete={autoComplete}
+              value={typeof others.value === "string" ? others.value : ""}
+              onChange={handleAutofill}
+              disabled={others.disabled || others.readOnly}
+              aria-hidden
+              tabIndex={-1}
+            >
+              {/* Disabled so a fill can't choose it and empty the field. */}
+              <option value="" disabled>
+                None
+              </option>
+              {options
+                // An empty-valued option is a placeholder, which "None" covers.
+                .filter(({ value }) => value !== "")
+                .map(({ value, label, disabled }) => (
+                  <option key={value} value={value} disabled={disabled}>
+                    {typeof label === "string" ? label : value}
+                  </option>
+                ))}
+            </AutofillSelect>
+          ) : null}
+        </>
+      )}
+    </FormFieldWrapper>
   )
 }
 
