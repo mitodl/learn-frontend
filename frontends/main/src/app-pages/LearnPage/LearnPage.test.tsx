@@ -5,7 +5,7 @@ import {
   testimonials as testimonialFactories,
 } from "api/test-utils/factories"
 import type { Attestation } from "api/v0"
-import type { LearningResourceBaseDepartment } from "api"
+import type { LearningResource, LearningResourceBaseDepartment } from "api"
 import {
   renderWithProviders,
   screen,
@@ -22,7 +22,8 @@ import {
 } from "@/common/urls"
 import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
 import LearnPage from "./LearnPage"
-import { ONLINE_COURSES, SELF_STUDY_COURSES } from "./links"
+import { ONLINE_COURSES, SELF_STUDY_COURSES, UPCOMING_COURSES } from "./links"
+import { STARTING_SOON_PARAMS } from "./queryParams"
 
 jest.mock("@/common/analytics/posthog", () => ({
   capturePostHog: jest.fn(),
@@ -37,11 +38,32 @@ const department = (id: string, linked = true) =>
     channel_url: linked ? `https://learn.mit.edu/c/department/${id}/` : null,
   })
 
-const setup = (
-  stories: Attestation[] = [],
-  departments: LearningResourceBaseDepartment[] = [],
-) => {
+/** A free course starting `days` from now; negative days have passed. */
+const startingCourse = (title: string, days: number) =>
+  resourceFactories.course({
+    title,
+    free: true,
+    next_start_date: new Date(Date.now() + days * DAY).toISOString(),
+  })
+const DAY = 24 * 60 * 60 * 1000
+
+const setup = ({
+  stories = [],
+  departments = [],
+  courses = [],
+}: {
+  stories?: Attestation[]
+  departments?: LearningResourceBaseDepartment[]
+  courses?: LearningResource[]
+} = {}) => {
   setMockResponse.get(urls.userMe.get(), { is_authenticated: false })
+  setMockResponse.get(urls.search.resources(STARTING_SOON_PARAMS), {
+    count: courses.length,
+    next: null,
+    previous: null,
+    results: courses,
+    metadata: { aggregations: {}, suggestions: [] },
+  })
   // Two schools, as departments come grouped by school.
   const half = Math.ceil(departments.length / 2)
   setMockResponse.get(urls.schools.list(), {
@@ -194,13 +216,13 @@ describe("LearnPage", () => {
     const story = testimonialFactories.testimonial({
       quote: "Nobody made me feel I didn’t belong.",
     })
-    setup([story])
+    setup({ stories: [story] })
     await screen.findByText(`“${story.quote}”`)
     screen.getByRole("heading", { level: 2, name: "From Our Community" })
   })
 
   test("From Our Community is left out when there are no stories", async () => {
-    setup([])
+    setup()
     // While the stories load, the title shows above a placeholder.
     await waitFor(() =>
       expect(
@@ -211,14 +233,13 @@ describe("LearnPage", () => {
 
   test("Browse by Department shows the first 12 departments by number", async () => {
     const ids = ["HST", "10", "2", "21A", "1", "21G", "7", "CMS-W", "9"]
-    setup(
-      [],
-      [
+    setup({
+      departments: [
         ...ids.map((id) => department(id)),
         ...["18", "14", "15", "8", "6"].map((id) => department(id)),
         department("3", false),
       ],
-    )
+    })
     const section = (
       await screen.findByRole("heading", { name: "Browse by Department" })
     ).closest("section")!
@@ -238,7 +259,7 @@ describe("LearnPage", () => {
   })
 
   test("Browse by Department is left out without department pages", async () => {
-    setup([], [department("1", false)])
+    setup({ departments: [department("1", false)] })
     await waitFor(() =>
       expect(
         screen.queryByRole("heading", { name: "From Our Community" }),
@@ -246,6 +267,52 @@ describe("LearnPage", () => {
     )
     expect(
       screen.queryByRole("heading", { name: "Browse by Department" }),
+    ).not.toBeInTheDocument()
+  })
+
+  test("Starting Soon counts down to the next course and lists the rest", async () => {
+    setup({
+      courses: [
+        startingCourse("Already started", -1),
+        startingCourse("Next course", 7),
+        ...[1, 2, 3, 4, 5].map((n) =>
+          startingCourse(`Later course ${n}`, 7 + n),
+        ),
+      ],
+    })
+    const section = (
+      await screen.findByRole("heading", { name: "Starting Soon" })
+    ).closest("section")!
+    within(section).getByText("7 Days")
+    within(section).getByRole("heading", { name: "Next course" })
+    const list = within(section).getByRole("list", {
+      name: "More courses starting soon",
+    })
+    expect(
+      within(list)
+        .getAllByRole("heading")
+        .map((heading) => heading.textContent),
+    ).toEqual([1, 2, 3, 4].map((n) => `Later course ${n}`))
+    expect(within(section).queryByText("Already started")).toBeNull()
+    expect(
+      within(section).getByRole("link", { name: "All upcoming courses" }),
+    ).toHaveAttribute("href", UPCOMING_COURSES)
+  })
+
+  test("Starting Soon is left out when no course has a start date ahead", async () => {
+    setup({
+      courses: [
+        startingCourse("Already started", -1),
+        resourceFactories.course({ free: true, next_start_date: null }),
+      ],
+    })
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "From Our Community" }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(
+      screen.queryByRole("heading", { name: "Starting Soon" }),
     ).not.toBeInTheDocument()
   })
 })

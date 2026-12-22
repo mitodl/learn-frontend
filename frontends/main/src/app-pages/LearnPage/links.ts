@@ -6,6 +6,12 @@ export const FREE_COURSE_PARAMS = {
   free: "true",
 }
 
+/** Starting Soon's courses on the search page, under its "Upcoming" sort. */
+export const UPCOMING_COURSES = querifiedSearchUrl({
+  ...FREE_COURSE_PARAMS,
+  sortby: "upcoming",
+})
+
 export const freeCoursesOnTopic = (topic: string) =>
   querifiedSearchUrl({ ...FREE_COURSE_PARAMS, topic })
 
