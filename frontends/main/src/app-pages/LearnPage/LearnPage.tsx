@@ -6,6 +6,7 @@ import AiRecommendationBotDrawer from "@/page-components/AiChat/AiRecommendation
 import HeroSection from "./HeroSection"
 import OpenEducationStrip from "./OpenEducationStrip"
 import TwoWaysSection from "./TwoWaysSection"
+import FeaturedCoursesSection from "./FeaturedCoursesSection"
 import StartingSoonSection from "./StartingSoonSection"
 import DepartmentsSection from "./DepartmentsSection"
 import CommunitySection from "./CommunitySection"
@@ -27,6 +28,7 @@ const LearnPage: React.FC = () => (
     <HeroSection />
     <OpenEducationStrip />
     <TwoWaysSection />
+    <FeaturedCoursesSection />
     <StartingSoonSection />
     <DepartmentsSection />
     <CommunitySection />

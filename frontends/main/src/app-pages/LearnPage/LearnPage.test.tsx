@@ -22,8 +22,17 @@ import {
 } from "@/common/urls"
 import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
 import LearnPage from "./LearnPage"
-import { ONLINE_COURSES, SELF_STUDY_COURSES, UPCOMING_COURSES } from "./links"
-import { STARTING_SOON_PARAMS } from "./queryParams"
+import {
+  FREE_COURSES,
+  ONLINE_COURSES,
+  SELF_STUDY_COURSES,
+  UPCOMING_COURSES,
+} from "./links"
+import {
+  FEATURED_COURSES_PARAMS,
+  STARTING_SOON_PARAMS,
+  featuredCourseIds,
+} from "./queryParams"
 
 jest.mock("@/common/analytics/posthog", () => ({
   capturePostHog: jest.fn(),
@@ -48,15 +57,45 @@ const startingCourse = (title: string, days: number) =>
 const DAY = 24 * 60 * 60 * 1000
 
 const setup = ({
+  featured = [],
   stories = [],
   departments = [],
   courses = [],
 }: {
+  /** The `learn` slot's courses, in order; none leaves the slot empty. */
+  featured?: LearningResource[]
   stories?: Attestation[]
   departments?: LearningResourceBaseDepartment[]
   courses?: LearningResource[]
 } = {}) => {
   setMockResponse.get(urls.userMe.get(), { is_authenticated: false })
+  // The API leaves out a slot with no learning path.
+  const lists = featured.length
+    ? [
+        {
+          slug: "learn",
+          resource_list_id: 100,
+          title: "Featured free courses",
+          description: "",
+          resource_ids: featured.map((course) => course.id),
+        },
+      ]
+    : []
+  setMockResponse.get(urls.featuredLists.list(FEATURED_COURSES_PARAMS), {
+    count: lists.length,
+    next: null,
+    previous: null,
+    results: lists,
+  })
+  const ids = featuredCourseIds(lists)
+  // Not in the slot's order: the section puts them back in it.
+  const shown = featured.filter((course) => ids.includes(course.id)).reverse()
+  setMockResponse.get(urls.learningResources.list({ resource_id: ids }), {
+    count: shown.length,
+    next: null,
+    previous: null,
+    results: shown,
+  })
   setMockResponse.get(urls.search.resources(STARTING_SOON_PARAMS), {
     count: courses.length,
     next: null,
@@ -313,6 +352,38 @@ describe("LearnPage", () => {
     )
     expect(
       screen.queryByRole("heading", { name: "Starting Soon" }),
+    ).not.toBeInTheDocument()
+  })
+
+  test("Featured Courses shows the slot's first 7 courses in its order", async () => {
+    const featured = [1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+      resourceFactories.course({ title: `Featured course ${n}` }),
+    )
+    setup({ featured })
+    const section = (
+      await screen.findByRole("heading", { name: "Featured Courses" })
+    ).closest("section")!
+    await waitFor(() =>
+      expect(
+        within(section)
+          .getAllByRole("heading", { level: 3 })
+          .map((heading) => heading.textContent),
+      ).toEqual([1, 2, 3, 4, 5, 6, 7].map((n) => `Featured course ${n}`)),
+    )
+    expect(
+      within(section).getByRole("link", { name: "Browse all courses" }),
+    ).toHaveAttribute("href", FREE_COURSES)
+  })
+
+  test("Featured Courses is left out while its slot is empty", async () => {
+    setup()
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "From Our Community" }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(
+      screen.queryByRole("heading", { name: "Featured Courses" }),
     ).not.toBeInTheDocument()
   })
 })
