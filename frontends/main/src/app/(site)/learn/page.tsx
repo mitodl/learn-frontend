@@ -2,6 +2,7 @@ import React from "react"
 import type { Metadata } from "next"
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query"
 import { testimonialsQueries } from "api/hooks/testimonials"
+import { schoolQueries } from "api/hooks/learningResources"
 import type { AppPageProps } from "@/common/searchParams"
 import { getMetadataAsync, safeGenerateMetadata } from "@/common/metadata"
 import { getQueryClient } from "@/app/getQueryClient"
@@ -42,6 +43,7 @@ const Page: React.FC<AppPageProps<"/learn">> = async ({ searchParams }) => {
       queryClient.prefetchQuery(
         testimonialsQueries.list(FEATURED_TESTIMONIAL_PARAMS),
       ),
+      queryClient.prefetchQuery(schoolQueries.list()),
     ])
   }
 
