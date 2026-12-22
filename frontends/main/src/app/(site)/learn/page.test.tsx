@@ -2,12 +2,16 @@ import type React from "react"
 import { renderWithProviders, screen } from "@/test-utils"
 import { setMockResponse, urls } from "api/test-utils"
 import { testimonialsQueries } from "api/hooks/testimonials"
-import { schoolQueries } from "api/hooks/learningResources"
+import {
+  learningResourceQueries,
+  schoolQueries,
+} from "api/hooks/learningResources"
 import { FeatureFlags } from "@/common/feature_flags"
 import { getServerFlags } from "@/common/serverFeatureFlags"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
 import { useFeatureFlagsSettled } from "@/common/useFeatureFlagsSettled"
 import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
+import { STARTING_SOON_PARAMS } from "@/app-pages/LearnPage/queryParams"
 import Page, { generateMetadata } from "./page"
 
 jest.mock("@/common/useFeatureFlagsSettled", () => ({
@@ -44,6 +48,13 @@ describe("learn page.tsx", () => {
       previous: null,
       results: [],
     })
+    setMockResponse.get(urls.search.resources(STARTING_SOON_PARAMS), {
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+      metadata: { aggregations: {}, suggestions: [] },
+    })
     setMockResponse.get(urls.schools.list(), {
       count: 0,
       next: null,
@@ -52,7 +63,7 @@ describe("learn page.tsx", () => {
     })
   })
 
-  test("prefetches the stories and departments when the redesign is on", async () => {
+  test("prefetches the page's queries when the redesign is on", async () => {
     jest
       .mocked(getServerFlags)
       .mockResolvedValue({ [FeatureFlags.HomePageRedesign]: true })
@@ -61,6 +72,9 @@ describe("learn page.tsx", () => {
       testimonialsQueries.list(FEATURED_TESTIMONIAL_PARAMS).queryKey,
     )
     expect(keys).toContainEqual(schoolQueries.list().queryKey)
+    expect(keys).toContainEqual(
+      learningResourceQueries.search(STARTING_SOON_PARAMS).queryKey,
+    )
   })
 
   test("prefetches nothing when the redesign is off", async () => {
