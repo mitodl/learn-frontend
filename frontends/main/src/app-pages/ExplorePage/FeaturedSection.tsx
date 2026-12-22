@@ -14,10 +14,17 @@ const Section = styled.section(({ theme }) => ({
   },
 }))
 
-/** A large video beside a reading and three episodes, as Figma's 680 : 540. */
-const Columns = styled.div(({ theme }) => ({
+/**
+ * A large video beside a reading and three episodes, as Figma's 680 : 540.
+ * Without a video, the reading and episodes take the full width.
+ */
+const Columns = styled("div", {
+  shouldForwardProp: (prop) => prop !== "withVideo",
+})<{ withVideo: boolean }>(({ theme, withVideo }) => ({
   display: "grid",
-  gridTemplateColumns: "minmax(0, 680fr) minmax(0, 540fr)",
+  gridTemplateColumns: withVideo
+    ? "minmax(0, 680fr) minmax(0, 540fr)"
+    : "minmax(0, 1fr)",
   gap: "56px",
   alignItems: "start",
   [theme.breakpoints.down("lg")]: {
@@ -37,25 +44,38 @@ const Side = styled.div({
 
 /**
  * The newest video, reading and podcast episodes, at the top of the page,
- * just below the banner.
+ * just below the banner. Hidden when it has none of them, like the other
+ * sections.
  */
 const FeaturedSection: React.FC = () => {
   const { featured, videosLoading, documentsLoading, episodesLoading } =
     useExploreResources()
+  const withVideo = videosLoading || featured.video !== undefined
+  const loading = videosLoading || documentsLoading || episodesLoading
+  if (
+    !loading &&
+    !featured.video &&
+    !featured.reading &&
+    featured.episodes.length === 0
+  ) {
+    return null
+  }
   return (
     <Section aria-labelledby="explore-featured-title">
       <Container>
         <VisuallyHidden as="h2" id="explore-featured-title">
           Featured
         </VisuallyHidden>
-        <Columns>
-          <ResourceSummaryCard
-            resource={featured.video}
-            isLoading={videosLoading}
-            layout="large"
-            headingLevel={3}
-            hide={["price"]}
-          />
+        <Columns withVideo={withVideo}>
+          {withVideo && (
+            <ResourceSummaryCard
+              resource={featured.video}
+              isLoading={videosLoading}
+              layout="large"
+              headingLevel={3}
+              hide={["price"]}
+            />
+          )}
           <Side>
             <ResourceSummaryCard
               resource={featured.reading}

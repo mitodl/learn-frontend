@@ -6,11 +6,14 @@ import { FeatureFlags } from "@/common/feature_flags"
 import { useFeatureFlagsSettled } from "@/common/useFeatureFlagsSettled"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
 
-/** The Explore page while its flag is on; not found otherwise. */
+/**
+ * The Explore page while the home page redesign is on, since only the
+ * redesign links to it; not found otherwise.
+ */
 const ExploreFlagGate: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const enabled = useFeatureFlag(FeatureFlags.ExplorePageRedesign)
+  const enabled = useFeatureFlag(FeatureFlags.HomePageRedesign)
   const flagsSettled = useFeatureFlagsSettled()
 
   if (!flagsSettled) return null

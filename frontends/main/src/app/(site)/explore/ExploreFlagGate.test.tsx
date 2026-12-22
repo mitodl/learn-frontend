@@ -28,7 +28,7 @@ describe("ExploreFlagGate", () => {
     )
     expect(screen.getByTestId("gated-content")).toBeInTheDocument()
     expect(mockUseFeatureFlag).toHaveBeenCalledWith(
-      FeatureFlags.ExplorePageRedesign,
+      FeatureFlags.HomePageRedesign,
     )
     expect(mockNotFound).not.toHaveBeenCalled()
   })

@@ -2,13 +2,13 @@
 
 import React from "react"
 import Image from "next/image"
-import DOMPurify from "isomorphic-dompurify"
 import { Container, LinkAdapter, Skeleton, styled } from "ol-components"
 import { ButtonLink } from "@mitodl/smoot-design"
 import { RiPlayFill } from "@remixicon/react"
 import type { LearningResource } from "api"
 import { DEFAULT_RESOURCE_IMG, formatDuration } from "ol-utilities"
 import { SEARCH_PODCASTS } from "@/common/urls"
+import { stripHtmlToPlainText } from "@/common/stripHtmlToPlainText"
 import { resourceDrawerPushUrl } from "@/page-components/LearningResourceDrawer/resourceDrawerPushUrl"
 import SectionHeader from "./SectionHeader"
 import EpisodeList from "./EpisodeList"
@@ -198,10 +198,6 @@ const MoreTitle = styled.h3(({ theme }) => ({
   borderBottom: `2px solid ${theme.custom.colors.silverGray}`,
 }))
 
-/** Plain text: descriptions can carry markup from their source. */
-const plainText = (html: string | null | undefined) =>
-  DOMPurify.sanitize(html ?? "", { ALLOWED_TAGS: [] })
-
 const FeaturedEpisode: React.FC<{ resource: LearningResource }> = ({
   resource,
 }) => {
@@ -209,7 +205,8 @@ const FeaturedEpisode: React.FC<{ resource: LearningResource }> = ({
     resource.resource_type === "podcast_episode"
       ? formatDuration(resource.podcast_episode.duration ?? "")
       : ""
-  const description = plainText(resource.description)
+  // Plain text: descriptions can carry markup from their source.
+  const description = stripHtmlToPlainText(resource.description ?? "")
   return (
     <Panel aria-labelledby="explore-listen-feature-title">
       <Badges>
@@ -239,13 +236,7 @@ const FeaturedEpisode: React.FC<{ resource: LearningResource }> = ({
                 {resource.title}
               </TitleLink>
             </Title>
-            {description && (
-              <Description
-                // Sanitized above to plain text; set as HTML so its
-                // entities (&amp;) read as characters.
-                dangerouslySetInnerHTML={{ __html: description }}
-              />
-            )}
+            {description && <Description>{description}</Description>}
           </Text>
         </Content>
         <Play>

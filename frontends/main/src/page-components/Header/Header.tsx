@@ -32,17 +32,15 @@ import { analytics } from "@/common/analytics"
 import { PostHogEvents } from "@/common/constants"
 import { FeatureFlags } from "@/common/feature_flags"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
-import { useExploreHref } from "@/common/useExploreHref"
 
 /**
  * The redesign's links, in place of "For Organizations": the same places as
  * the home page's Explore, Learn and Earn cards. Explore and Earn report the
  * drawer's events for the same searches.
  *
- * With explore-page-redesign on, Explore goes to the Explore page instead
- * (useExploreHref), and still reports the Learning Materials event. The
- * drawer's "Learning Materials" stays the learning materials search, beside
- * its Courses and Programs searches.
+ * Explore goes to the Explore page, and still reports the Learning Materials
+ * event. The drawer's "Learning Materials" stays the learning materials
+ * search, beside its Courses and Programs searches.
  */
 const REDESIGN_NAV_LINKS = [
   {
@@ -267,7 +265,6 @@ const UserView: FunctionComponent<{ redesign?: boolean }> = ({ redesign }) => {
 const Header: FunctionComponent = () => {
   const [drawerOpen, toggleDrawer] = useToggle(false)
   const redesign = useFeatureFlag(FeatureFlags.HomePageRedesign)
-  const exploreHref = useExploreHref()
   const desktopTrigger = React.useRef<HTMLButtonElement>(null)
   const mobileTrigger = React.useRef<HTMLButtonElement>(null)
   const menuClick = () => {
@@ -295,7 +292,7 @@ const Header: FunctionComponent = () => {
               {REDESIGN_NAV_LINKS.map(({ label, href, event }) => (
                 <HeaderNavLink
                   key={label}
-                  href={href === EXPLORE ? exploreHref : href}
+                  href={href}
                   label={label}
                   onClick={() =>
                     analytics.navItemClicked(event, { placement: "headerBar" })

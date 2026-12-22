@@ -363,14 +363,11 @@ export const SEARCH_VIDEOS = querifiedSearchUrl({
 })
 
 /**
- * Explore: free learning materials. Explore, Learn and Earn are where the
- * header's links and the home page's cards of those names go. With the
- * explore-page-redesign flag on, Explore goes to EXPLORE_PAGE instead; see
- * useExploreHref.
+ * Explore, Learn and Earn are where the header's links and the home page's
+ * cards of those names go. All of them appear only in the home page redesign.
  */
-export const EXPLORE = SEARCH_LEARNING_MATERIAL
-/** The Explore page, behind the explore-page-redesign flag. */
-export const EXPLORE_PAGE = "/explore"
+/** Explore: the Explore page, behind the home-page-redesign flag. */
+export const EXPLORE = "/explore"
 /** Learn: free courses. */
 export const LEARN = SEARCH_FREE_COURSE
 /** Earn: certificates and credentials. */

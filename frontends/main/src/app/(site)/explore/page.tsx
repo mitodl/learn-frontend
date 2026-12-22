@@ -46,7 +46,7 @@ const Page: React.FC<AppPageProps<"/explore">> = async ({ searchParams }) => {
    * anyway gets the page, which fetches for itself.
    */
   const enabled = flagFallback(
-    FeatureFlags.ExplorePageRedesign,
+    FeatureFlags.HomePageRedesign,
     await getServerFlags(),
   )
 
