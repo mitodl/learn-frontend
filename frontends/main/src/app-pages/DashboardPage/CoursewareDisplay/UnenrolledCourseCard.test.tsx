@@ -613,6 +613,44 @@ describe.each([
     },
   )
 
+  test("B2B enrollment names the contract it is for", async () => {
+    const userData = mitxUser({
+      legal_address: { country: "US" },
+      user_profile: { year_of_birth: 1988 },
+    })
+    const b2bContractId = faker.number.int()
+    const run = mitxonline.factories.courses.courseRun({
+      b2b_contract: b2bContractId,
+      is_enrollable: true,
+    })
+    const course = mitxOnlineCourse({ courseruns: [run], next_run_id: run.id })
+    const { enrollmentUrl } = setupEnrollmentApis({
+      user: userData,
+      course,
+      run,
+    })
+
+    renderWithProviders(
+      <UnenrolledCourseCard
+        course={course}
+        contractId={b2bContractId}
+        contractSlug="contract-one"
+      />,
+    )
+
+    await user.click(within(getCard()).getByTestId("courseware-button"))
+
+    await waitFor(() => {
+      expect(makeRequest).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: "post",
+          url: enrollmentUrl,
+          body: { contract_slug: "contract-one" },
+        }),
+      )
+    })
+  })
+
   test("B2B enrollment redirects staff to courseware even before the run starts", async () => {
     const userData = mitxUser({
       is_staff: true,

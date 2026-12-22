@@ -1,4 +1,5 @@
 import { useReplaceBasketItem } from "@/common/mitxonline/useReplaceBasketItem"
+import type { B2BEnrollRequestRequest } from "@mitodl/mitxonline-api-axios/v0"
 import {
   CourseRunV2,
   CourseWithCourseRunsSerializerV2,
@@ -40,6 +41,25 @@ const CHECKOUT_META = Object.freeze({
   contactSupport: true,
 })
 
+/**
+ * Body for the one-click B2B enroll API. A run can belong to several of the
+ * learner's contracts, and without `contract_slug` the API rejects the
+ * enrollment as ambiguous.
+ */
+export const b2bEnrollRequestBody = ({
+  programId,
+  contractSlug,
+}: {
+  programId?: string
+  contractSlug?: string
+}): B2BEnrollRequestRequest | undefined => {
+  if (!programId && !contractSlug) return undefined
+  return {
+    ...(programId ? { program_id: programId } : {}),
+    ...(contractSlug ? { contract_slug: contractSlug } : {}),
+  }
+}
+
 export const useEnrollmentHandler = () => {
   const createB2bEnrollment = useCreateB2bEnrollment({
     meta: COURSE_ENROLL_META,
@@ -64,6 +84,7 @@ export const useEnrollmentHandler = () => {
       programCoursewareId,
       programReadableIds,
       b2bProgramId,
+      b2bContractSlug,
       startDate,
     }: {
       course: CourseWithCourseRunsSerializerV2
@@ -75,6 +96,7 @@ export const useEnrollmentHandler = () => {
       programCoursewareId?: string
       programReadableIds?: string[]
       b2bProgramId?: string
+      b2bContractSlug?: string
       startDate?: string | null
     }) => {
       /**
@@ -116,9 +138,10 @@ export const useEnrollmentHandler = () => {
           createB2bEnrollment,
           {
             readable_id: readableId,
-            B2BEnrollRequestRequest: b2bProgramId
-              ? { program_id: b2bProgramId }
-              : undefined,
+            B2BEnrollRequestRequest: b2bEnrollRequestBody({
+              programId: b2bProgramId,
+              contractSlug: b2bContractSlug,
+            }),
           },
           {
             onSuccess: () => {
