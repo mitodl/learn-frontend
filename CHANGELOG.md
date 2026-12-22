@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2026.12.22.3] - 2026-12-22
+
+### Changes
+
+- **Update the API client and drop username from profile hooks and mocks** (#12) by mattbert@mit.edu
+
 ## [2026.12.22.2] - 2026-12-22
 
 ### Changes
