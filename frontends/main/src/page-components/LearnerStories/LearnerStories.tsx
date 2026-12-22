@@ -32,8 +32,8 @@ export const useFeaturedStories = () => {
 }
 
 /**
- * Locally, media URLs are paths on the API host ("/media/..."); with S3 they
- * are already absolute. Resolve both against the API.
+ * Without an S3 bucket, media URLs are paths on the API host ("/media/...");
+ * with one they are already absolute. Resolve both against the API.
  */
 const mediaUrl = (url: string) =>
   new URL(url, env("NEXT_PUBLIC_MITOL_API_BASE_URL")).toString()
