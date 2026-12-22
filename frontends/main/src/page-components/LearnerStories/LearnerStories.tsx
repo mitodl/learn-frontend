@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import Image from "next/image"
-import { LinkAdapter, Skeleton, styled } from "ol-components"
+import { Skeleton, styled } from "ol-components"
 import { getReadableResourceType } from "ol-utilities"
 import { ActionButton } from "@mitodl/smoot-design"
 import {
@@ -14,6 +14,7 @@ import type { Attestation, AttestationResource } from "api/v0"
 import { getSupportShareStoryUrl } from "@/common/config"
 import { resourceDrawerSearch } from "@/common/urls"
 import { resourceDrawerPushUrl } from "@/page-components/LearningResourceDrawer/resourceDrawerPushUrl"
+import TextLink from "@/page-components/TextLink/TextLink"
 import { env } from "@/env"
 import { FEATURED_TESTIMONIAL_PARAMS } from "./queryParams"
 
@@ -153,22 +154,6 @@ const Links = styled.div({
   columnGap: "40px",
   rowGap: "12px",
 })
-
-/** A red text link, e.g. "Share your story →". The icon matches the text. */
-const TextLink = styled(LinkAdapter)(({ theme }) => ({
-  ...theme.typography.subtitle2,
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "8px",
-  color: theme.custom.colors.mitRed,
-  svg: {
-    width: "18px",
-    height: "18px",
-  },
-  "&:hover": {
-    textDecoration: "underline",
-  },
-}))
 
 const Prompt = styled.p(({ theme }) => ({
   ...theme.typography.body1Loose,

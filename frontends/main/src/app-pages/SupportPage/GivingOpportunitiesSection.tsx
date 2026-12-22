@@ -14,7 +14,7 @@ import {
   RiStackLine,
 } from "@remixicon/react"
 import { Section, SectionInner, SectionTitle } from "./SectionLayout"
-import TextLink from "./TextLink"
+import TextLink from "@/page-components/TextLink/TextLink"
 import { ONE_PAGER_URLS, OPEN_LEARNING_GIVE_URL } from "./links"
 
 const Inner = styled(SectionInner)(({ theme }) => ({
