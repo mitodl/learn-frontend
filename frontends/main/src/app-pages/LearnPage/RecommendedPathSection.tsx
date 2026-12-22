@@ -16,10 +16,10 @@ import {
 } from "./queryParams"
 
 /**
- * shortcut: the Learn hero's photo, until Bilal sends a cleared image for
- * this section. The same image for every path; editors can't choose one.
+ * shortcut: the Figma's photo, which Bilal approved until he sends a cleared
+ * MIT image. The same image for every path; editors can't choose one.
  */
-const PATH_IMAGE = "/images/learn/hero.jpg"
+const PATH_IMAGE = "/images/learn/recommended-path.png"
 
 const Band = styled.section(({ theme }) => ({
   backgroundColor: theme.custom.colors.darkGray2,
@@ -176,7 +176,7 @@ const RecommendedPathSection: React.FC = () => {
             alt=""
             fill
             sizes="304px"
-            style={{ objectFit: "cover", objectPosition: "49% center" }}
+            style={{ objectFit: "cover" }}
           />
         </Photo>
         <Content>
