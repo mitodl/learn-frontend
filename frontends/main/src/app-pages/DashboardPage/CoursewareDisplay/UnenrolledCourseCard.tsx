@@ -40,6 +40,7 @@ type UnenrolledCourseCardProps = {
   /** Ended enrollments to list under the "Course runs" toggle. */
   pastEnrollments?: CourseRunEnrollmentV3[]
   contractId?: number
+  contractSlug?: string
   ancestorContext?: {
     programEnrollment?: V3UserProgramEnrollment
     parentProgramReadableIds?: string[]
@@ -58,6 +59,7 @@ export const UnenrolledCourseCard = ({
   displayedRun: displayedRunProp,
   pastEnrollments = [],
   contractId,
+  contractSlug,
   ancestorContext,
   layout = "default",
   headingLevel,
@@ -110,6 +112,7 @@ export const UnenrolledCourseCard = ({
       b2bProgramId:
         ancestorContext?.parentProgramReadableIds?.[0] ??
         ancestorContext?.programEnrollment?.program.readable_id,
+      b2bContractSlug: contractSlug,
       startDate: courseRun?.start_date,
     })
   }, [
@@ -119,6 +122,7 @@ export const UnenrolledCourseCard = ({
     coursewareUrl,
     courseRun?.start_date,
     isContractPageResource,
+    contractSlug,
     enrollment,
   ])
   const enrollClick: React.MouseEventHandler | undefined = (e) => {

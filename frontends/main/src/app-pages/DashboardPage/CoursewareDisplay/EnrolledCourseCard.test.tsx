@@ -967,6 +967,58 @@ describe.each([
     },
   )
 
+  test.each([
+    {
+      case: "with a program",
+      programReadableId: "program-v1:MITx+DEDP",
+      expectedBody: {
+        program_id: "program-v1:MITx+DEDP",
+        contract_slug: "contract-one",
+      },
+    },
+    {
+      case: "without a program",
+      programReadableId: undefined,
+      expectedBody: { contract_slug: "contract-one" },
+    },
+  ])(
+    "Contract audit upgrade names the contract it is for ($case)",
+    async ({ programReadableId, expectedBody }) => {
+      setupUserApis()
+      const enrollment = makeContractAuditEnrollment()
+      const enrollUrl = mitxonline.urls.b2b.courseEnrollment(
+        enrollment.run.courseware_id,
+      )
+      setMockResponse.post(enrollUrl, {
+        result: "b2b-enroll-success",
+        order: 1,
+      })
+
+      renderWithProviders(
+        <EnrolledCourseCard
+          enrollment={enrollment}
+          contractSlug="contract-one"
+          ancestorContext={
+            programReadableId
+              ? { parentProgramReadableIds: [programReadableId] }
+              : undefined
+          }
+        />,
+      )
+      await user.click(within(getCard()).getByTestId("courseware-button"))
+
+      await waitFor(() => {
+        expect(makeRequest).toHaveBeenCalledWith(
+          expect.objectContaining({
+            method: "post",
+            url: enrollUrl,
+            body: expectedBody,
+          }),
+        )
+      })
+    },
+  )
+
   test("Contract audit enrollment still redirects to courseware when the upgrade fails", async () => {
     setupUserApis()
     const enrollment = makeContractAuditEnrollment()

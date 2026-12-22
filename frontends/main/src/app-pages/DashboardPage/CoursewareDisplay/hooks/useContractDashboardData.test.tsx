@@ -75,4 +75,29 @@ describe("useContractDashboardData", () => {
 
     expect(result.current.selectedVariant).toBeNull()
   })
+
+  test("puts the contract's id and slug on every course entry", async () => {
+    const { orgX, programCollection } = setupProgramsAndCourses()
+    const contract = orgX.contracts[0]
+    setMockResponse.get(urls.programCollections.programCollectionsList(), {
+      results: [programCollection],
+    })
+
+    const { result } = renderHook(
+      () => useContractDashboardData(orgX, contract),
+      { wrapper },
+    )
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    const entries = [
+      ...result.current.programs.flatMap((row) => row.entries),
+      ...result.current.collections.flatMap((row) => row.entries),
+    ]
+    expect(entries.length).toBeGreaterThan(0)
+    for (const entry of entries) {
+      expect(entry.contractId).toBe(contract.id)
+      expect(entry.contractSlug).toBe(contract.slug)
+    }
+  })
 })
