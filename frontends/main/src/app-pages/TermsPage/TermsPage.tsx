@@ -56,10 +56,12 @@ const BodyContainer = styled.div({
   gap: "10px",
 })
 
-const BodyText = styled(Typography)(({ theme }) => ({
-  alignSelf: "stretch",
-  color: theme.custom.colors.black,
-}))
+const BodyText = styled(Typography)<Pick<TypographyProps, "component">>(
+  ({ theme }) => ({
+    alignSelf: "stretch",
+    color: theme.custom.colors.black,
+  }),
+)
 
 const UnorderedList = styled.ul(({ theme }) => ({
   alignSelf: "stretch",
@@ -130,7 +132,7 @@ const TermsPage: React.FC = () => {
             current version of these TOS.
           </BodyText>
 
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             Rules for Online Conduct
           </Header>
           <BodyText variant="body1">
@@ -206,7 +208,7 @@ const TermsPage: React.FC = () => {
             learners outside of the learning platform.
           </BodyText>
 
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             User Accounts and Authority
           </Header>
           <BodyText variant="body1">
@@ -246,7 +248,7 @@ const TermsPage: React.FC = () => {
             access to the Site, Offerings, or its content.
           </BodyText>
 
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             Your Right to Use Content on the Site
           </Header>
           <BodyText variant="body1">
@@ -298,14 +300,18 @@ const TermsPage: React.FC = () => {
             below.
           </BodyText>
 
-          <Header component="h1" variant="h3" id={OPEN_LICENSE_ID}>
+          <Header component="h2" variant="h3" id={OPEN_LICENSE_ID}>
             Openly Licensed Content
           </Header>
           <BodyText variant="body1">
             In addition, the following terms apply to content on the Site that
             is offered under an open license ("Openly Licensed Content").
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Creative Commons License
           </BodyText>
           <BodyText variant="body1">
@@ -342,10 +348,14 @@ const TermsPage: React.FC = () => {
               the original.
             </li>
           </UnorderedList>
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             User Postings
           </Header>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             User Representations and Warranties.
           </BodyText>
           <BodyText variant="body1">
@@ -361,7 +371,11 @@ const TermsPage: React.FC = () => {
             for your User Postings and the consequences of posting or publishing
             them.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             License Grant to MIT Learn.
           </BodyText>
           <BodyText variant="body1">
@@ -374,7 +388,11 @@ const TermsPage: React.FC = () => {
             in any form and in any media formats and through any media channels
             now known or hereafter developed.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             License Grant to MIT Learn Users.
           </BodyText>
           <BodyText variant="body1">
@@ -383,7 +401,7 @@ const TermsPage: React.FC = () => {
             User Postings in connection with their uses of the Site for their
             own personal, noncommercial purposes.
           </BodyText>
-          <Header component="h1" variant="h3" id={USE_OF_AI_ID}>
+          <Header component="h2" variant="h3" id={USE_OF_AI_ID}>
             Use of AI Technology
           </Header>
           <BodyText variant="body1">
@@ -399,7 +417,11 @@ const TermsPage: React.FC = () => {
             not responsible for unauthorized access or misuse of personal
             information you voluntarily provide in violation of this policy.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             AI Tutor Chatbot:
           </BodyText>
           <BodyText variant="body1">
@@ -413,7 +435,11 @@ const TermsPage: React.FC = () => {
             course completion. You remain fully responsible for all Course work
             and for compliance with MIT Learn's Honor Code.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Use for AI Training:
           </BodyText>
           <BodyText variant="body1">
@@ -453,7 +479,7 @@ const TermsPage: React.FC = () => {
               compatible CC license as defined by Creative Commons.
             </li>
           </UnorderedList>
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             Certificates of Completion
           </Header>
           <BodyText variant="body1">
@@ -466,7 +492,7 @@ const TermsPage: React.FC = () => {
             courses.
           </BodyText>
 
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             ID Verified Proctoring
           </Header>
           <BodyText variant="body1">
@@ -514,13 +540,21 @@ const TermsPage: React.FC = () => {
             ID verified proctoring.
           </BodyText>
 
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             Registration
           </Header>
-          <BodyText variant="body1" style={{ textDecorationLine: "underline" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ textDecorationLine: "underline" }}
+          >
             REGISTRATION AND ENROLLMENT:
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h4"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Registration process.
           </BodyText>
           <BodyText variant="body1">
@@ -529,17 +563,29 @@ const TermsPage: React.FC = () => {
             enrollment process for the particular Offering. There is no cost to
             register an account.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h4"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Entrance Survey.
           </BodyText>
           <BodyText variant="body1">
             We may request you to provide some personal information via a short
             voluntary module entrance survey.
           </BodyText>
-          <BodyText variant="body1" style={{ textDecorationLine: "underline" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ textDecorationLine: "underline" }}
+          >
             REGISTRATION, ENROLLMENT, PAYMENT, AND REFUNDS:
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h4"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Enrollment deadlines.
           </BodyText>
           <BodyText variant="body1">
@@ -547,7 +593,11 @@ const TermsPage: React.FC = () => {
             the Offering information. Please note that once enrollment has
             closed, no late enrollments will be generally granted.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h4"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Payment.
           </BodyText>
           <BodyText variant="body1">
@@ -572,7 +622,11 @@ const TermsPage: React.FC = () => {
             with your name, order number, and the payment amount. This email may
             originate from Vendor. Please retain this email for your records.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h4"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Refunds.
           </BodyText>
           <BodyText variant="body1">
@@ -609,7 +663,11 @@ const TermsPage: React.FC = () => {
             After the Refund Period has ended, all payments are final and
             non-refundable, and we are unable to make exceptions to this policy.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h4"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Enrollment code and Coupon Codes.
           </BodyText>
           <BodyText variant="body1">
@@ -618,7 +676,11 @@ const TermsPage: React.FC = () => {
             applied after the purchase request has been submitted. Offers cannot
             be combined for additional discounts.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h4"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Bundled MicroMasters Purchases.
           </BodyText>
           <BodyText variant="body1">
@@ -630,14 +692,22 @@ const TermsPage: React.FC = () => {
             automatically terminate, and any unused Entitlements will expire and
             cannot be redeemed thereafter.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h4"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Transfers / Substitutions / Deferments.
           </BodyText>
           <BodyText variant="body1">
             Admission and fees paid may not generally be deferred to a
             subsequent session, transferred to another course, or learner.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h4"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             No Other Enrollment.
           </BodyText>
           <BodyText variant="body1">
@@ -653,7 +723,7 @@ const TermsPage: React.FC = () => {
             / courses offered through MIT Learn award academic credit or
             degrees.
           </BodyText>
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             Trademarks
           </Header>
           <BodyText variant="body1">
@@ -685,7 +755,7 @@ const TermsPage: React.FC = () => {
             permission of its owner.
           </BodyText>
 
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             Digital Millennium Copyright Act
           </Header>
           <BodyText variant="body1">
@@ -716,7 +786,7 @@ const TermsPage: React.FC = () => {
               been authorized by the copyright owner or an authorized agent.
             </li>
           </UnorderedList>
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             Disclaimers of Warranty / Limitations of Liabilities
           </Header>
           <BodyText variant="body1">
@@ -753,7 +823,11 @@ const TermsPage: React.FC = () => {
             SUCH MATERIAL OR DATA, UNLESS OTHERWISE EXPRESSLY PROVIDED FOR IN
             THE MIT LEARN PRIVACY POLICY.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             User Postings Disclaimer.
           </BodyText>
           <BodyText variant="body1">
@@ -782,7 +856,11 @@ const TermsPage: React.FC = () => {
             the User Posting, which we reserve the right to do at any time and
             without notice.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Minors.
           </BodyText>
           <BodyText variant="body1">
@@ -795,7 +873,11 @@ const TermsPage: React.FC = () => {
             collected personal information from a child under age 13, we will
             delete it.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Links to Other Sites.
           </BodyText>
           <BodyText variant="body1">
@@ -833,7 +915,7 @@ const TermsPage: React.FC = () => {
             RIGHTS.
           </BodyText>
 
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             Indemnification
           </Header>
           <BodyText variant="body1">
@@ -849,10 +931,14 @@ const TermsPage: React.FC = () => {
             provide you with written notice of such claim, suit, or action.
           </BodyText>
 
-          <Header component="h1" variant="h3">
+          <Header component="h2" variant="h3">
             Miscellaneous
           </Header>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Termination Rights:
           </BodyText>
           <BodyText variant="body1">
@@ -869,7 +955,11 @@ const TermsPage: React.FC = () => {
             access and right to use the Site, but the other provisions of these
             Terms will survive any such termination.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Entire Agreement.
           </BodyText>
           <BodyText variant="body1">
@@ -879,7 +969,11 @@ const TermsPage: React.FC = () => {
             its Offerings, superseding any prior agreements between you and MIT
             regarding your use of the Site.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Waiver and Severability of TOS.
           </BodyText>
           <BodyText variant="body1">
@@ -891,7 +985,11 @@ const TermsPage: React.FC = () => {
             the provision, and the other provisions of these TOS shall remain in
             full force and effect.
           </BodyText>
-          <BodyText variant="body1" style={{ fontWeight: "bold" }}>
+          <BodyText
+            component="h3"
+            variant="body1"
+            style={{ fontWeight: "bold" }}
+          >
             Choice of Law/Forum Selection.
           </BodyText>
           <BodyText variant="body1">
