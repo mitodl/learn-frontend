@@ -2,10 +2,8 @@ import React from "react"
 import { Container, styled } from "ol-components"
 import { ButtonLink } from "@mitodl/smoot-design"
 import { RiArrowRightLine } from "@remixicon/react"
-import { ABOUT, SUPPORT } from "@/common/urls"
-import { FeatureFlags } from "@/common/feature_flags"
-import { useFeatureFlag } from "@/common/useFeatureFlag"
-import { OCW_GIVE_URL } from "@/app-pages/EducatorPage/links"
+import { ABOUT } from "@/common/urls"
+import { useSupportUrl } from "@/common/useSupportUrl"
 
 /** A band of its own on larger screens; part of the hero on phones. */
 const Strip = styled.aside(({ theme }) => ({
@@ -102,10 +100,7 @@ const yearsOpen = () => new Date().getUTCFullYear() - OPEN_SINCE
  * The course count is copy, not a live count.
  */
 const OpenEducationStrip: React.FC = () => {
-  // The Support page 404s while its flag is off, so fall back to OCW giving.
-  const giveUrl = useFeatureFlag(FeatureFlags.SupportPage)
-    ? SUPPORT
-    : OCW_GIVE_URL
+  const giveUrl = useSupportUrl()
   return (
     <Strip aria-label="Open education at MIT">
       <Container>

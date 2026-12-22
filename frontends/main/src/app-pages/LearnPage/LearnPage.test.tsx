@@ -17,13 +17,13 @@ import {
   ABOUT,
   DEPARTMENTS,
   EARN,
+  OCW_GIVE_URL,
   RECOMMENDER_QUERY_PARAM,
   SUPPORT,
 } from "@/common/urls"
 import { FeatureFlags } from "@/common/feature_flags"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
 import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
-import { OCW_GIVE_URL } from "@/app-pages/EducatorPage/links"
 import LearnPage from "./LearnPage"
 import {
   FREE_COURSES,
