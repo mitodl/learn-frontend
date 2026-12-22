@@ -7,7 +7,7 @@ import CtaLink from "@/page-components/CtaLink/CtaLink"
 import { ResourceSummaryCard } from "@/page-components/SummaryCard/ResourceSummaryCard"
 import SectionTitle from "./SectionTitle"
 import { FREE_COURSES } from "./links"
-import { FEATURED_COURSES_PARAMS, featuredCourseIds } from "./queryParams"
+import { LEARN_LISTS_PARAMS, featuredCourseIds } from "./queryParams"
 
 const Band = styled.section(({ theme }) => ({
   backgroundColor: theme.custom.colors.white,
@@ -81,7 +81,7 @@ const Row = styled.ul(({ theme }) => ({
  */
 const FeaturedCoursesSection: React.FC = () => {
   // The route prefetches both queries.
-  const lists = useFeaturedLists(FEATURED_COURSES_PARAMS)
+  const lists = useFeaturedLists(LEARN_LISTS_PARAMS)
   const ids = featuredCourseIds(lists.data?.results)
   const resources = useLearningResourcesBulkList(ids)
 

@@ -13,7 +13,7 @@ import { useFeatureFlagsSettled } from "@/common/useFeatureFlagsSettled"
 import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
 import { featuredListsQueries } from "api/hooks/featuredLists"
 import {
-  FEATURED_COURSES_PARAMS,
+  LEARN_LISTS_PARAMS,
   STARTING_SOON_PARAMS,
 } from "@/app-pages/LearnPage/queryParams"
 import Page, { generateMetadata } from "./page"
@@ -59,7 +59,7 @@ describe("learn page.tsx", () => {
       results: [],
       metadata: { aggregations: {}, suggestions: [] },
     })
-    setMockResponse.get(urls.featuredLists.list(FEATURED_COURSES_PARAMS), {
+    setMockResponse.get(urls.featuredLists.list(LEARN_LISTS_PARAMS), {
       count: 0,
       next: null,
       previous: null,
@@ -83,7 +83,7 @@ describe("learn page.tsx", () => {
     )
     expect(keys).toContainEqual(schoolQueries.list().queryKey)
     expect(keys).toContainEqual(
-      featuredListsQueries.list(FEATURED_COURSES_PARAMS).queryKey,
+      featuredListsQueries.list(LEARN_LISTS_PARAMS).queryKey,
     )
     expect(keys).toContainEqual(
       learningResourceQueries.search(STARTING_SOON_PARAMS).queryKey,

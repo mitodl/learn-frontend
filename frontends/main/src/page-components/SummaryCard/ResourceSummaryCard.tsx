@@ -12,7 +12,7 @@ type ResourceSummaryCardProps = SummaryCardLayout & {
   resource?: LearningResource | null
   isLoading?: boolean
   /** Leave out what a card has no room or use for, such as the price. */
-  hide?: ("visual" | "price" | "details" | "actions")[]
+  hide?: ("visual" | "eyebrow" | "price" | "details" | "actions")[]
   /** Shown in place of the resource's picture, such as its start date. */
   visual?: Visual
   onCardClick?: () => void
@@ -75,6 +75,7 @@ const ResourceSummaryCard: React.FC<ResourceSummaryCardProps> = ({
         visual={
           hide.includes("visual") ? undefined : (visual ?? content.visual)
         }
+        eyebrow={hide.includes("eyebrow") ? undefined : content.eyebrow}
         price={hide.includes("price") ? undefined : content.price}
         details={hide.includes("details") ? undefined : content.details}
         actions={hide.includes("actions") ? undefined : actions}

@@ -33,34 +33,55 @@ export const STARTING_SOON_PARAMS: LearningResourcesSearchApiLearningResourcesSe
 /** Featured Courses' slot. The home page's Learn card shows the same one. */
 export const FEATURED_COURSES_SLUG = "learn"
 
-export const FEATURED_COURSES_PARAMS = { slug: [FEATURED_COURSES_SLUG] }
+/** Recommended Path's slot. */
+export const RECOMMENDED_PATH_SLUG = "learn-recommended-path"
+
+/** Both of the page's featured list slots, in one request. */
+export const LEARN_LISTS_PARAMS = {
+  slug: [FEATURED_COURSES_SLUG, RECOMMENDED_PATH_SLUG],
+}
 
 /** One large card, two beside it, and four in a row below. */
 export const FEATURED_COURSES_COUNT = 7
 
+/**
+ * shortcut: the courses come from the list endpoint's default page of 10, so
+ * a longer path shows its first 10. Pass a limit if paths grow past that.
+ */
+export const RECOMMENDED_PATH_COUNT = 10
+
+const slotIds = (lists: FeaturedList[], slug: string, count: number) =>
+  lists.find((list) => list.slug === slug)?.resource_ids.slice(0, count) ?? []
+
 /** The ids of the courses Featured Courses shows, in the slot's order. */
 export const featuredCourseIds = (lists: FeaturedList[] = []): number[] =>
-  lists
-    .find((list) => list.slug === FEATURED_COURSES_SLUG)
-    ?.resource_ids.slice(0, FEATURED_COURSES_COUNT) ?? []
+  slotIds(lists, FEATURED_COURSES_SLUG, FEATURED_COURSES_COUNT)
+
+/** The ids of the recommended path's courses, in the path's order. */
+export const recommendedPathIds = (lists: FeaturedList[] = []): number[] =>
+  slotIds(lists, RECOMMENDED_PATH_SLUG, RECOMMENDED_PATH_COUNT)
 
 /**
- * Server prefetch of Featured Courses' two queries, so it renders with its
- * courses. Best-effort: a failure leaves the browser to fetch them.
+ * Server prefetch of the slots and each one's courses, so Featured Courses
+ * and Recommended Path render with them. Best-effort: a failure leaves the
+ * browser to fetch them.
  */
-export const prefetchFeaturedCourses = async (queryClient: QueryClient) => {
+export const prefetchLearnLists = async (queryClient: QueryClient) => {
   try {
     const lists = await queryClient.fetchQuery(
-      featuredListsQueries.list(FEATURED_COURSES_PARAMS),
+      featuredListsQueries.list(LEARN_LISTS_PARAMS),
     )
-    const ids = featuredCourseIds(lists.results)
-    if (ids.length) {
-      // The query useLearningResourcesBulkList(ids) runs.
-      await queryClient.prefetchQuery(
-        learningResourceQueries.list({ resource_id: ids }),
-      )
-    }
+    await Promise.all(
+      [featuredCourseIds(lists.results), recommendedPathIds(lists.results)]
+        .filter((ids) => ids.length)
+        // The query useLearningResourcesBulkList(ids) runs.
+        .map((ids) =>
+          queryClient.prefetchQuery(
+            learningResourceQueries.list({ resource_id: ids }),
+          ),
+        ),
+    )
   } catch {
-    // The section fetches for itself.
+    // The sections fetch for themselves.
   }
 }

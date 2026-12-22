@@ -14,7 +14,7 @@ import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/qu
 import LearnPage from "@/app-pages/LearnPage/LearnPage"
 import {
   STARTING_SOON_PARAMS,
-  prefetchFeaturedCourses,
+  prefetchLearnLists,
 } from "@/app-pages/LearnPage/queryParams"
 import { FeatureFlags, flagFallback } from "@/common/feature_flags"
 import { getServerFlags } from "@/common/serverFeatureFlags"
@@ -47,7 +47,7 @@ const Page: React.FC<AppPageProps<"/learn">> = async ({ searchParams }) => {
   if (enabled) {
     await Promise.all([
       prefetchDrawerResource(queryClient, searchParams),
-      prefetchFeaturedCourses(queryClient),
+      prefetchLearnLists(queryClient),
       queryClient.prefetchQuery(
         testimonialsQueries.list(FEATURED_TESTIMONIAL_PARAMS),
       ),
