@@ -15,6 +15,7 @@ const testimonial: Factory<Attestation> = (overrides = {}) => ({
   created_on: faker.date.past().toISOString(),
   updated_on: faker.date.past().toISOString(),
   publish_date: null,
+  resource: null,
   channels: [],
   offerors: ["see"],
   ...overrides,
