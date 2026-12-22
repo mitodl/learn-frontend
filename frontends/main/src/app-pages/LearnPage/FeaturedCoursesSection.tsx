@@ -66,6 +66,8 @@ const Row = styled.ul(({ theme }) => ({
   margin: 0,
   padding: 0,
   listStyle: "none",
+  // Cards in a row match the tallest, whose title wraps.
+  "& > li > *": { height: "100%" },
   [theme.breakpoints.down("md")]: {
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   },
@@ -132,7 +134,6 @@ const FeaturedCoursesSection: React.FC = () => {
                     resource={course}
                     layout="row-compact"
                     frame="box"
-                    hide={["visual", "details"]}
                     headingLevel={3}
                   />
                 </li>
