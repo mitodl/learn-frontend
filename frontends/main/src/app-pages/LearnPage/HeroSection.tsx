@@ -2,13 +2,19 @@ import React from "react"
 import Image from "next/image"
 import { ChipLink, Container, styled } from "ol-components"
 import { RiArrowRightLine } from "@remixicon/react"
-import { TOPICS } from "@/common/urls"
+import { ChannelTypeEnum } from "api/v0"
+import { TOPICS, makeChannelViewPath } from "@/common/urls"
 import SearchBox from "@/page-components/SearchBox/SearchBox"
 import AskTimLink from "@/page-components/AiChat/AskTimLink"
 import { HeroLead, HeroTitle } from "@/page-components/HeroText/HeroText"
-import { FREE_COURSE_PARAMS, freeCoursesOnTopic } from "./links"
+import { FREE_COURSE_PARAMS } from "./links"
 
-const TOPIC_PILLS = ["Mathematics", "Economics", "Humanities"]
+/** Each topic's label and its channel's name, which its page's URL uses. */
+const TOPIC_PILLS = [
+  { label: "Mathematics", name: "mathematics" },
+  { label: "Economics", name: "economics" },
+  { label: "Humanities", name: "humanities" },
+]
 
 const Banner = styled.section(({ theme }) => ({
   position: "relative",
@@ -149,13 +155,13 @@ const HeroSection: React.FC = () => (
         <SearchBlock>
           <SearchBox params={FREE_COURSE_PARAMS} />
           <Pills>
-            {TOPIC_PILLS.map((topic) => (
+            {TOPIC_PILLS.map(({ label, name }) => (
               <Pill
-                key={topic}
+                key={name}
                 size="large"
                 variant="outlinedWhite"
-                label={topic}
-                href={freeCoursesOnTopic(topic)}
+                label={label}
+                href={makeChannelViewPath(ChannelTypeEnum.Topic, name)}
               />
             ))}
             <AllTopicsPill

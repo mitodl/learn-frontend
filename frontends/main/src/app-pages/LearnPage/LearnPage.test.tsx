@@ -179,17 +179,17 @@ describe("LearnPage", () => {
     })
   })
 
-  test("the topic pills search free courses on that topic", () => {
+  test("the topic pills open their topic pages", () => {
     setup()
-    const href = screen
-      .getByRole("link", { name: "Economics" })
-      .getAttribute("href")
-    const params = new URL(href!, "http://test").searchParams
-    expect(Object.fromEntries(params)).toEqual({
-      resource_type_group: "course",
-      free: "true",
-      topic: "Economics",
-    })
+    expect(
+      ["Mathematics", "Economics", "Humanities"].map((name) =>
+        screen.getByRole("link", { name }).getAttribute("href"),
+      ),
+    ).toEqual([
+      "/c/topic/mathematics",
+      "/c/topic/economics",
+      "/c/topic/humanities",
+    ])
     expect(screen.getByRole("link", { name: "All Topics" })).toHaveAttribute(
       "href",
       "/topics",
