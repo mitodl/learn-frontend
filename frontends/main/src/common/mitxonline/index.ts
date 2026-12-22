@@ -8,9 +8,14 @@ import type {
 } from "@mitodl/mitxonline-api-axios/v2"
 import { NodeTypeEnum } from "@mitodl/mitxonline-api-axios/v2"
 import {
+  DiscountTypeEnum,
+  PaymentTypeEnum,
+} from "@mitodl/mitxonline-api-axios/v0"
+import {
   EnrollmentModeEnum,
   ProgramEnrollmentModeEnum,
 } from "@mitodl/mitxonline-api-axios/v3"
+import { isInPast } from "ol-utilities"
 
 const NEXT_PUBLIC_MITX_ONLINE_LEGACY_BASE_URL = env(
   "NEXT_PUBLIC_MITX_ONLINE_LEGACY_BASE_URL",
@@ -24,6 +29,20 @@ const canPurchaseRun = (run: CourseRunV2): boolean => {
     !run.is_archived &&
     run.is_upgradable &&
     Boolean(run.products?.length)
+  )
+}
+
+/**
+ * True when a run is self-paced, not archived, and its start date is already in
+ * the past — i.e. "enroll anytime". Shared by the session selector option
+ * labels, the metadata date row and the cart so they can't drift.
+ */
+const runStartsAnytime = (run: CourseRunV2): boolean => {
+  return !!(
+    !run.is_archived &&
+    run.is_self_paced &&
+    run.start_date &&
+    isInPast(run.start_date)
   )
 }
 
@@ -50,10 +69,39 @@ const formatPrice = (
   })
 }
 
+/** An amount that always shows cents, as receipts and the cart do. */
+const formatMoney = (amount: number | string): string =>
+  formatPrice(amount, { avoidCents: false })
+
 type PriceRange = {
   min: number
   max: number
 }
+
+type DiscountKind = "credit" | "aid" | "other"
+
+/**
+ * Which of the two discounts with a rule behind them a discount is, if either,
+ * from the fields a pricing quote's discount and a basket's share.
+ *
+ * "credit" keys on the discount type rather than the redemption type, which
+ * holds because mitxonline's `paid_amount_off_discount_shape` CheckConstraint
+ * makes paid-amount-off imply the program-child-purchase redemption type — the
+ * constraint, not the product-link rule, is what rules out any other pairing.
+ * A course therefore reaches "aid" or "other" and never "credit": a
+ * paid-amount-off discount is only ever funded by resolving a program's
+ * requirement tree, and `_program_for_product` returns None for a product that
+ * does not sell a program, so no source resolves and no amount arrives.
+ */
+const discountKind = (discount: {
+  discount_type: DiscountTypeEnum
+  payment_type?: string | null
+}): DiscountKind =>
+  discount.discount_type === DiscountTypeEnum.PaidAmountOff
+    ? "credit"
+    : discount.payment_type === PaymentTypeEnum.FinancialAssistance
+      ? "aid"
+      : "other"
 
 /**
  * The price range a course or program advertises, or null when it advertises a
@@ -115,6 +163,28 @@ const mitxonlineLegacyUrl = (relative: string) => {
   url.search = search.toString()
   return url.toString()
 }
+
+/**
+ * MITxOnline's cart is reached through its session-reset endpoint rather than
+ * directly (hq#12763). Learn and MITxOnline keep separate APISIX gateway
+ * sessions on separate parent domains, so a browser that switched users on
+ * Learn can still be carrying the previous user's MITxOnline session - long
+ * enough to be shown, and to check out with, someone else's cart. The bounce
+ * discards that session so the cart page authenticates as the current user.
+ *
+ * `basketId`, when Learn has just filled the basket over an API call made on
+ * its own domain where the session is known to be right, names that basket.
+ * MITxOnline compares it against the basket its session actually owns and
+ * bounces back through the reset if they disagree, so the hand-off fails safe
+ * even if the reset above does not take. Without it the cart shows the basket
+ * the session owns.
+ */
+const legacyCartUrl = (basketId?: number) =>
+  mitxonlineLegacyUrl(
+    basketId === undefined
+      ? "/switch-session/?next=/cart/"
+      : `/switch-session/?next=/cart/&basket_id=${basketId}`,
+  )
 
 type EnrollmentType = "none" | "free" | "paid" | "both"
 
@@ -415,11 +485,15 @@ const isPaidProgramEnrollmentMode = (mode?: string | null) => {
 export {
   ENROLL_FAILURE_MESSAGE,
   formatPrice,
+  formatMoney,
+  discountKind,
   formatPriceRange,
   formatResourcePrice,
   toPriceRange,
   canPurchaseRun,
+  runStartsAnytime,
   mitxonlineLegacyUrl,
+  legacyCartUrl,
   getEnrollmentType,
   getCourseEnrollmentAction,
   getIdsFromReqTree,
@@ -430,6 +504,7 @@ export {
   isPaidProgramEnrollmentMode,
 }
 export type {
+  DiscountKind,
   PriceRange,
   EnrollmentType,
   CourseEnrollmentAction,

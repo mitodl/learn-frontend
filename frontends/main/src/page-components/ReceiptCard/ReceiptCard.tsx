@@ -1,8 +1,8 @@
 import { styled } from "ol-components"
 
 /**
- * The white card the receipt is built from. Shared so the summary, the detail
- * sections and the issuer block stay in step.
+ * The white card the receipt and the cart are built from. Shared so their
+ * sections stay in step.
  *
  * `cardshadow` in the design system is `0 4px 8px #13141514`.
  */
@@ -18,6 +18,17 @@ const ReceiptCard = styled.div(({ theme }) => ({
     gap: "12px",
     padding: "16px",
   },
+}))
+
+/**
+ * A card's own heading. The receipt's red section headings are a different
+ * heading.
+ */
+const ReceiptCardHeading = styled.h2(({ theme }) => ({
+  ...theme.typography.h5,
+  color: theme.custom.colors.darkGray2,
+  margin: 0,
+  [theme.breakpoints.down("sm")]: theme.typography.subtitle1,
 }))
 
 /**
@@ -45,4 +56,4 @@ const ReceiptCardStack = styled.div({
   },
 })
 
-export { ReceiptCard, ReceiptCardStack }
+export { ReceiptCard, ReceiptCardHeading, ReceiptCardStack }

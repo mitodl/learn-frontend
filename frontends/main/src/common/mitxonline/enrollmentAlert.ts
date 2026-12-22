@@ -58,7 +58,9 @@ type EnrollmentAlertSuccessOpts = {
 
 /**
  * Build a dashboard URL for frontend-controlled enrollment success redirects
- * (free and B2B flows). Paid flows use backend-provided order_status/order_id params.
+ * (free and B2B flows). Paid flows land with backend-provided
+ * order_status/order_id params; `enrollmentAlertOrderUrl` builds the same
+ * params for orders the cart settles itself.
  */
 const enrollmentAlertSuccessUrl = ({
   title,
@@ -83,9 +85,21 @@ const enrollmentAlertErrorUrl = (errorType: EnrollmentErrorTypeValue) => {
   return `${DASHBOARD_HOME}?${params.toString()}`
 }
 
+/** The dashboard, showing its alert for an order in `status`. */
+const enrollmentAlertOrderUrl = (
+  status: (typeof OrderAlertStatus)["FULFILLED" | "PENDING"],
+  orderId: number,
+) => {
+  const params = new URLSearchParams()
+  params.set(ORDER_STATUS_PARAM, status)
+  params.set(ORDER_ID_PARAM, String(orderId))
+  return `${DASHBOARD_HOME}?${params.toString()}`
+}
+
 export {
   enrollmentAlertSuccessUrl,
   enrollmentAlertErrorUrl,
+  enrollmentAlertOrderUrl,
   EnrollmentAlertStatus,
   EnrollmentErrorType,
   OrderAlertStatus,

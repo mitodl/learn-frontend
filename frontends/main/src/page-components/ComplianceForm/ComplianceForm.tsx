@@ -32,7 +32,22 @@ import {
 import type { ComplianceField, ComplianceFormValues } from "./complianceFields"
 import type { ComplianceCheckResult } from "./complianceCheck"
 
-type UseComplianceFormOptions = {
+/** Only `retry` can report a decline, so `onDeclined` comes with it. */
+type RetryOptions =
+  | {
+      /**
+       * Retries the rejected action once the profile is saved. `fields`
+       * highlights the fields still rejected and keeps the form open,
+       * `declined` calls `onDeclined`, and `eligible` calls `onSaved`. Must not
+       * reject: report a failed attempt as one of those.
+       */
+      retry?: () => Promise<ComplianceCheckResult>
+      /** Called when `retry` reports a decline that editing can't fix (CS_700). */
+      onDeclined: () => void
+    }
+  | { retry?: undefined; onDeclined?: undefined }
+
+type UseComplianceFormOptions = RetryOptions & {
   /**
    * Fields a compliance check rejected. They stay highlighted until a save
    * whose `retry` reports something else, or until a new array is passed.
@@ -40,17 +55,10 @@ type UseComplianceFormOptions = {
    * if equal, replaces the highlighting.
    */
   rejectedFields?: ComplianceField[]
-  /**
-   * Retries the rejected action once the profile is saved. `fields` highlights
-   * the fields still rejected and keeps the form open, `declined` calls
-   * `onDeclined`, and `eligible` calls `onSaved`. Must not reject: report a
-   * failed attempt as one of those.
-   */
-  retry?: () => Promise<ComplianceCheckResult>
   /** Called after a save that leaves nothing rejected. */
   onSaved: () => void
-  /** Called when `retry` reports a decline that editing can't fix (CS_700). */
-  onDeclined: () => void
+  /** Which page the form is on, sent to Sentry as the `source` tag. */
+  sentrySource: "jit_dialog" | "cart"
 }
 
 type ComplianceFormState = {
@@ -75,6 +83,17 @@ type ComplianceFormState = {
   /** For `ComplianceFormFields`, which attaches it to the fields' container. */
   fieldsRef: React.RefObject<HTMLDivElement | null>
 }
+
+/** Introduces a form opened on fields a compliance check rejected. */
+const REJECTED_FIELDS_INTRO =
+  "We couldn't verify some of your details. Please check the highlighted fields and try again."
+
+/**
+ * Introduces a form opened when the only rejected field is one the country
+ * doesn't show, so nothing is highlighted (`onlyHiddenFieldRejected`).
+ */
+const REJECTED_HIDDEN_FIELD_INTRO =
+  "We couldn't verify your address. Please review it and try again."
 
 const SelectPlaceholder = styled("span")(({ theme }) => ({
   color: theme.custom.colors.silverGrayDark,
@@ -133,6 +152,7 @@ const useComplianceForm = ({
   retry,
   onSaved,
   onDeclined,
+  sentrySource,
 }: UseComplianceFormOptions): ComplianceFormState => {
   const user = useQuery(mitxUserQueries.me())
   // Failures are surfaced by the inline error alert in ComplianceFormFields
@@ -179,6 +199,7 @@ const useComplianceForm = ({
           // Tags, not extra: Sentry indexes these, so one issue can be faceted
           // by status rather than needing a message per case to split them.
           tags: {
+            source: sentrySource,
             status: String(status ?? "none"),
             // An unauthenticated GET of users/me answers 200 carrying
             // is_anonymous, so this form can render for users the PATCH
@@ -192,7 +213,7 @@ const useComplianceForm = ({
           // `complianceSchema` validated this payload before it went out, so a
           // rejection means something upstream disagrees with us — not a
           // learner typo.
-          Sentry.captureMessage("JIT compliance dialog: save rejected", {
+          Sentry.captureMessage("Compliance form: save rejected", {
             level: "warning",
             ...context,
           })
@@ -417,5 +438,10 @@ const ComplianceFormFields: React.FC<{ form: ComplianceFormState }> = ({
   )
 }
 
-export { useComplianceForm, ComplianceFormFields }
+export {
+  useComplianceForm,
+  ComplianceFormFields,
+  REJECTED_FIELDS_INTRO,
+  REJECTED_HIDDEN_FIELD_INTRO,
+}
 export type { UseComplianceFormOptions, ComplianceFormState }

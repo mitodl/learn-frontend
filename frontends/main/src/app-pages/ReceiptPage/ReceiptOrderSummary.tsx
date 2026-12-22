@@ -2,22 +2,18 @@ import React from "react"
 import { styled } from "ol-components"
 import { StateEnum } from "@mitodl/mitxonline-api-axios/v0"
 import type { Order } from "@mitodl/mitxonline-api-axios/v0"
-import { ReceiptCard } from "./ReceiptCard"
-import { formatMoney, formatReceiptDate } from "./receiptUtils"
+import {
+  ReceiptCard,
+  ReceiptCardHeading,
+} from "@/page-components/ReceiptCard/ReceiptCard"
+import { formatMoney } from "@/common/mitxonline"
+import { formatReceiptDate } from "./receiptUtils"
 
 const SummaryCard = styled(ReceiptCard)(({ theme }) => ({
   gap: "20px",
   [theme.breakpoints.down("sm")]: {
     gap: "12px",
   },
-}))
-
-/** The heading and the total share a size; only the section headings are red. */
-const Heading = styled.h2(({ theme }) => ({
-  ...theme.typography.h5,
-  color: theme.custom.colors.darkGray2,
-  margin: 0,
-  [theme.breakpoints.down("sm")]: theme.typography.subtitle1,
 }))
 
 const Rows = styled.div({
@@ -121,7 +117,7 @@ const ReceiptOrderSummary: React.FC<{ order: Order; className?: string }> = ({
 
   return (
     <SummaryCard className={className}>
-      <Heading>Order Summary</Heading>
+      <ReceiptCardHeading>Order Summary</ReceiptCardHeading>
       <Rows>
         {order.lines.map((line, index) => (
           // Receipt lines carry no id, and the same product can legitimately
