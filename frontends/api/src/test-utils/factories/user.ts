@@ -5,7 +5,6 @@ import { UniqueEnforcer } from "enforce-unique"
 
 const profile: PartialFactory<Profile> = (overrides = {}): Profile => ({
   name: faker.person.fullName(),
-  username: faker.string.alphanumeric(),
   placename: "",
   image_file: "",
   image_small_file: "",

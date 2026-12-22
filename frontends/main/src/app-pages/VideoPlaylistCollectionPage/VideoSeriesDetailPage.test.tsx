@@ -424,6 +424,7 @@ describe("VideoSeriesDetailPage", () => {
           streaming_url: "https://cdn.example.com/video/index.m3u8",
           duration: "120",
           cover_image_url: null,
+          license: null,
         },
       })
       renderPage({ video })
@@ -443,6 +444,7 @@ describe("VideoSeriesDetailPage", () => {
           streaming_url: null,
           duration: "120",
           cover_image_url: null,
+          license: null,
         },
         url: null,
         content_files: [
@@ -472,6 +474,7 @@ describe("VideoSeriesDetailPage", () => {
           streaming_url: null,
           duration: "",
           cover_image_url: null,
+          license: null,
         },
         url: null,
         image: factories.learningResources.image({
@@ -495,6 +498,7 @@ describe("VideoSeriesDetailPage", () => {
           streaming_url: null,
           duration: "",
           cover_image_url: null,
+          license: null,
         },
         url: null,
         image: null,
@@ -520,6 +524,7 @@ describe("VideoSeriesDetailPage", () => {
           streaming_url: "https://www.youtube.com/watch?v=abc123",
           duration: "",
           cover_image_url: null,
+          license: null,
         },
       })
       renderPage({ video })
@@ -595,6 +600,7 @@ describe("VideoSeriesDetailPage", () => {
           streaming_url: "https://www.youtube.com/watch?v=abc123",
           duration: "PT1H30M",
           cover_image_url: null,
+          license: null,
         },
       })
       renderPage({ video })
@@ -621,6 +627,7 @@ describe("VideoSeriesDetailPage", () => {
           streaming_url: "https://www.youtube.com/watch?v=abc123",
           duration: "120", // plain seconds — not ISO-8601
           cover_image_url: null,
+          license: null,
         },
       })
       renderPage({ video })
@@ -646,6 +653,7 @@ describe("VideoSeriesDetailPage", () => {
           streaming_url: "https://www.youtube.com/watch?v=abc123",
           duration: "PT10M",
           cover_image_url: null,
+          license: null,
         },
       })
       renderPage({ video })
@@ -668,6 +676,7 @@ describe("VideoSeriesDetailPage", () => {
           streaming_url: "https://www.youtube.com/watch?v=abc123",
           duration: "PT10M",
           cover_image_url: null,
+          license: null,
         },
       })
       renderPage({ video })

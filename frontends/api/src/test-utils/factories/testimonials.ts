@@ -1,8 +1,21 @@
 import { faker } from "@faker-js/faker/locale/en"
 import { makePaginatedFactory } from "ol-test-utilities"
 import type { Factory } from "ol-test-utilities"
-import type { Attestation } from "@mitodl/mit-learn-api-axios/v0"
+import type {
+  Attestation,
+  AttestationResource,
+} from "@mitodl/mit-learn-api-axios/v0"
 
+/** A course with its own page on Learn. */
+const attestationResource: Factory<AttestationResource> = (overrides = {}) => ({
+  id: faker.number.int(),
+  title: faker.lorem.words(3),
+  resource_type: "course",
+  page_url: faker.internet.url(),
+  ...overrides,
+})
+
+/** As the API returns a testimonial nobody has added a story to. */
 const testimonial: Factory<Attestation> = (overrides = {}) => ({
   id: faker.number.int(),
   title: "Testable Title",
@@ -15,6 +28,10 @@ const testimonial: Factory<Attestation> = (overrides = {}) => ({
   created_on: faker.date.past().toISOString(),
   updated_on: faker.date.past().toISOString(),
   publish_date: null,
+  location: "",
+  summary: "",
+  story_url: "",
+  resource: null,
   channels: [],
   offerors: ["see"],
   ...overrides,
@@ -22,4 +39,4 @@ const testimonial: Factory<Attestation> = (overrides = {}) => ({
 
 const testimonials = makePaginatedFactory(testimonial)
 
-export { testimonial, testimonials }
+export { attestationResource, testimonial, testimonials }
