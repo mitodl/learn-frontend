@@ -102,14 +102,25 @@ describe("Header with home-page-redesign", () => {
     },
   )
 
-  test("signed-in users get a link to the support page", async () => {
-    setMockResponse.get(urls.userMe.get(), { is_authenticated: true })
-    renderWithProviders(<Header />)
-    const header = screen.getByRole("banner")
-    expect(
-      await within(header).findByRole("link", { name: "Support MIT Learn" }),
-    ).toHaveAttribute("href", urlConstants.SUPPORT)
-  })
+  test.each([
+    { supportPageOn: true, href: urlConstants.SUPPORT },
+    { supportPageOn: false, href: urlConstants.OCW_GIVE_URL },
+  ])(
+    "signed-in users get a support link to $href when the Support page flag is $supportPageOn",
+    async ({ supportPageOn, href }) => {
+      mockedUseFeatureFlag.mockImplementation(
+        (flag) =>
+          flag === FeatureFlags.HomePageRedesign ||
+          (flag === FeatureFlags.SupportPage && supportPageOn),
+      )
+      setMockResponse.get(urls.userMe.get(), { is_authenticated: true })
+      renderWithProviders(<Header />)
+      const header = screen.getByRole("banner")
+      expect(
+        await within(header).findByRole("link", { name: "Support MIT Learn" }),
+      ).toHaveAttribute("href", href)
+    },
+  )
 
   test("signed-out visitors don't", async () => {
     setMockResponse.get(urls.userMe.get(), { is_authenticated: false })

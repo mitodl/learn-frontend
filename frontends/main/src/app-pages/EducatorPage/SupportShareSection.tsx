@@ -3,11 +3,8 @@ import { styled } from "ol-components"
 import { ButtonLink } from "@mitodl/smoot-design"
 import { RiArrowRightLine, RiHeartFill } from "@remixicon/react"
 import { getEducatorShareStoryUrl } from "@/common/config"
-import { SUPPORT } from "@/common/urls"
-import { FeatureFlags } from "@/common/feature_flags"
-import { useFeatureFlag } from "@/common/useFeatureFlag"
+import { useSupportUrl } from "@/common/useSupportUrl"
 import { Section, SectionInner } from "./SectionLayout"
-import { OCW_GIVE_URL } from "./links"
 
 const Inner = styled(SectionInner)(({ theme }) => ({
   padding: "80px 0",
@@ -77,10 +74,7 @@ const Heart = styled(RiHeartFill)(({ theme }) => ({
 
 const SupportShareSection: React.FC = () => {
   const shareStoryUrl = getEducatorShareStoryUrl()
-  // The Support page 404s while its flag is off, so fall back to OCW giving.
-  const giveUrl = useFeatureFlag(FeatureFlags.SupportPage)
-    ? SUPPORT
-    : OCW_GIVE_URL
+  const giveUrl = useSupportUrl()
   return (
     <Section>
       <Inner>

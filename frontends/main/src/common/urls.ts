@@ -237,6 +237,9 @@ export const TERMS = "/terms"
 
 export const SUPPORT = "/support"
 
+/** Where support links go while the Support page's feature flag is off. */
+export const OCW_GIVE_URL = "https://giving.mit.edu/give/to/ocw/"
+
 export const UNITS = "/units"
 
 export const CONTACT = "https://support.learn.mit.edu/"
