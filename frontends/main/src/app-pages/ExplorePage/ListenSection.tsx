@@ -252,7 +252,7 @@ const FeaturedEpisode: React.FC<{ resource: LearningResource }> = ({
               startIcon={<RiPlayFill aria-hidden />}
               aria-describedby="explore-listen-feature-title"
             >
-              Play episode
+              Listen to episode
             </ButtonLink>
             {duration && <Meta>{duration}</Meta>}
           </Cta>

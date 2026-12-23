@@ -84,12 +84,15 @@ const FeaturedSection: React.FC = () => {
               headingLevel={3}
               hide={["price"]}
             />
-            <EpisodeList
-              episodes={featured.episodes}
-              isLoading={episodesLoading}
-              count={3}
-              variant="box"
-            />
+            {/* An empty box list would still draw its outline. */}
+            {(episodesLoading || featured.episodes.length > 0) && (
+              <EpisodeList
+                episodes={featured.episodes}
+                isLoading={episodesLoading}
+                count={3}
+                variant="box"
+              />
+            )}
           </Side>
         </Columns>
       </Container>
