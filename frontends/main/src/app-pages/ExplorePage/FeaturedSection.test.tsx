@@ -1,6 +1,6 @@
 import React from "react"
 import { factories, setMockResponse, urls } from "api/test-utils"
-import { renderWithProviders, screen } from "@/test-utils"
+import { renderWithProviders, screen, within } from "@/test-utils"
 import FeaturedSection from "./FeaturedSection"
 import useExploreResources from "./useExploreResources"
 
@@ -55,6 +55,24 @@ describe("FeaturedSection", () => {
     expect(getComputedStyle(columns()).gridTemplateColumns).toBe(
       "minmax(0, 1fr)",
     )
+  })
+
+  test("leaves out the episode list when there are no episodes", async () => {
+    const reading = factories.learningResources.documentResource()
+    setup({ reading })
+
+    await screen.findByRole("heading", { name: reading.title })
+    expect(screen.queryByRole("list")).not.toBeInTheDocument()
+  })
+
+  test("shows the episodes in a list", async () => {
+    const episodes = Array.from({ length: 3 }, () =>
+      factories.learningResources.podcastEpisode(),
+    )
+    setup({ episodes })
+
+    const list = await screen.findByRole("list")
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3)
   })
 
   test("keeps the video's column while the video loads", () => {
