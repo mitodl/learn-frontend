@@ -35,12 +35,29 @@ const size = ([start, end]: Slice) => end - start
 const ofType = (items: LearningResource[], type: ResourceTypeEnum) =>
   items.filter((item) => item.resource_type === type)
 
+/** The items another section doesn't already show. */
+const notShown = <T extends { id: number }>(
+  items: T[] | undefined,
+  shown: (T | undefined)[],
+): T[] => {
+  const ids = new Set(shown.map((item) => item?.id))
+  return items?.filter((item) => !ids.has(item.id)) ?? []
+}
+
 /**
  * The items of each Explore slot, in the slot's order: the resources of the
  * learning path an editor chose for it.
  */
 const useCuratedItems = () => {
-  const lists = useQuery(featuredListsQueries.list(EXPLORE_LISTS_PARAMS))
+  /**
+   * Curation is optional: a failed request leaves its sections on the newest
+   * resources, so it doesn't go to the error boundary, as a 400, 401 or 403
+   * otherwise would.
+   */
+  const lists = useQuery({
+    ...featuredListsQueries.list(EXPLORE_LISTS_PARAMS),
+    throwOnError: false,
+  })
   const ids = useMemo(
     () => exploreResourceIds(lists.data?.results ?? []),
     [lists.data],
@@ -48,6 +65,7 @@ const useCuratedItems = () => {
   const resources = useQuery({
     ...exploreResourcesQuery(ids),
     enabled: ids.length > 0,
+    throwOnError: false,
   })
   const items = useMemo(() => {
     const byId = new Map(
@@ -81,10 +99,9 @@ const useCuratedItems = () => {
  * Featured, Watch, Listen and Read show their slot's items, keeping only the
  * types each place shows. Where a slot has nothing to show, because it has no
  * path or no item of the right type, the place shows the newest resources
- * instead, sliced as before so the fallback sections don't repeat each other.
+ * instead: the newest that no other section shows, so nothing appears twice.
+ * With every slot empty, that is each section's slice in queryParams.
  * Featured falls back part by part: its video, its reading and its episodes.
- * Between Featured and Watch, a fallback video skips the videos the other
- * section shows.
  *
  * Each section's loading flag covers its slot until the slot is known not to
  * be filled, so a curated section never flashes its fallback.
@@ -101,75 +118,69 @@ const useExploreResources = () => {
   const e = episodes.data?.results
   const d = documents.data?.results
 
+  // What each curated section shows, which Featured's fallbacks skip.
   const featuredVideo = ofType(curated.featured, ResourceTypeEnum.Video)[0]
-  const watchVideos = take(ofType(curated.watch, ResourceTypeEnum.Video), [
-    0,
-    size(VIDEO_SLICES.watch),
-  ])
-  const watchIds = new Set(watchVideos.map((video) => video.id))
-  /** The newest video Featured shows when its slot has none. */
-  const newestVideo = take(
-    v?.filter((video) => !watchIds.has(video.id)),
-    VIDEO_SLICES.featured,
-  )[0]
-  const shownFeaturedVideo = featuredVideo ?? newestVideo
   const featuredReading = ofType(curated.featured, ResourceTypeEnum.Document)[0]
   const featuredEpisodes = take(
     ofType(curated.featured, ResourceTypeEnum.PodcastEpisode),
     [0, size(EPISODE_SLICES.featured)],
   )
-  const listenEpisodes = ofType(curated.listen, ResourceTypeEnum.PodcastEpisode)
-  const readDocuments = ofType(curated.read, ResourceTypeEnum.Document)
+  const watchVideos = take(ofType(curated.watch, ResourceTypeEnum.Video), [
+    0,
+    size(VIDEO_SLICES.watch),
+  ])
+  const listenCount =
+    size(EPISODE_SLICES.listenFeature) + size(EPISODE_SLICES.more)
+  const listenEpisodes = take(
+    ofType(curated.listen, ResourceTypeEnum.PodcastEpisode),
+    [0, listenCount],
+  )
+  const readTop = size(DOCUMENT_SLICES.readTop)
+  const readCount = readTop + size(DOCUMENT_SLICES.readBottom)
+  const readDocuments = take(ofType(curated.read, ResourceTypeEnum.Document), [
+    0,
+    readCount,
+  ])
+
+  // Featured's fallbacks skip what curated sections show; the sections' fallbacks
+  // skip what Featured shows.
+  const shownVideo =
+    featuredVideo ??
+    take(notShown(v, watchVideos), [0, size(VIDEO_SLICES.featured)])[0]
+  const shownReading =
+    featuredReading ??
+    take(notShown(d, readDocuments), [0, size(DOCUMENT_SLICES.featured)])[0]
+  const shownEpisodes = featuredEpisodes.length
+    ? featuredEpisodes
+    : take(notShown(e, listenEpisodes), [0, size(EPISODE_SLICES.featured)])
+  const watch = watchVideos.length
+    ? watchVideos
+    : take(notShown(v, [shownVideo]), [0, size(VIDEO_SLICES.watch)])
+  const listen = listenEpisodes.length
+    ? listenEpisodes
+    : take(notShown(e, shownEpisodes), [0, listenCount])
+  const read = readDocuments.length
+    ? readDocuments
+    : take(notShown(d, [shownReading]), [0, readCount])
 
   /** Loading until the slot is in, then until its fallback is, if it needs one. */
   const loading = (hasCurated: boolean, fallbackLoading: boolean) =>
     curated.isLoading || (!hasCurated && fallbackLoading)
 
-  const listenMore = size(EPISODE_SLICES.more)
-  const readTop = size(DOCUMENT_SLICES.readTop)
-  const readBottom = size(DOCUMENT_SLICES.readBottom)
-
   return {
     featured: {
-      video: shownFeaturedVideo,
-      reading: featuredReading ?? take(d, DOCUMENT_SLICES.featured)[0],
-      episodes: featuredEpisodes.length
-        ? featuredEpisodes
-        : take(e, EPISODE_SLICES.featured),
+      video: shownVideo,
+      reading: shownReading,
+      episodes: shownEpisodes,
       videoLoading: loading(!!featuredVideo, videos.isLoading),
       readingLoading: loading(!!featuredReading, documents.isLoading),
       episodesLoading: loading(featuredEpisodes.length > 0, episodes.isLoading),
     },
-    /**
-     * Without a curated Watch, the newest videos other than the one Featured
-     * shows.
-     */
-    watch: watchVideos.length
-      ? watchVideos
-      : take(
-          v?.filter((video) => video.id !== shownFeaturedVideo?.id),
-          [0, size(VIDEO_SLICES.watch)],
-        ),
+    watch,
     watchLoading: loading(watchVideos.length > 0, videos.isLoading),
-    listen: listenEpisodes.length
-      ? {
-          feature: listenEpisodes[0],
-          more: take(listenEpisodes, [1, 1 + listenMore]),
-        }
-      : {
-          feature: take(e, EPISODE_SLICES.listenFeature)[0],
-          more: take(e, EPISODE_SLICES.more),
-        },
+    listen: { feature: listen[0], more: listen.slice(1) },
     listenLoading: loading(listenEpisodes.length > 0, episodes.isLoading),
-    read: readDocuments.length
-      ? {
-          top: take(readDocuments, [0, readTop]),
-          bottom: take(readDocuments, [readTop, readTop + readBottom]),
-        }
-      : {
-          top: take(d, DOCUMENT_SLICES.readTop),
-          bottom: take(d, DOCUMENT_SLICES.readBottom),
-        },
+    read: { top: read.slice(0, readTop), bottom: read.slice(readTop) },
     readLoading: loading(readDocuments.length > 0, documents.isLoading),
   }
 }
