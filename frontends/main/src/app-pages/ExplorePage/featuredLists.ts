@@ -14,6 +14,8 @@ import { learningResourceQueries } from "api/hooks/learningResources"
 export const EXPLORE_SLUGS = {
   /** A video, a reading and three podcast episodes. */
   featured: "explore-featured",
+  /** Four videos. */
+  watch: "explore-watch",
   /** Podcast episodes: one featured, five more. */
   listen: "explore-listen",
   /** Articles: three large cards and four text-only ones. */

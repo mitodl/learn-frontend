@@ -164,6 +164,30 @@ describe("useExploreResources", () => {
     )
   })
 
+  test("Watch shows its slot's first four videos in path order, leaving out other types", async () => {
+    const videos = Array.from({ length: 5 }, () => lr.video())
+    setupApis({
+      slots: { watch: [videos[0], lr.podcastEpisode(), ...videos.slice(1)] },
+    })
+
+    const { watch } = await loadExploreResources()
+
+    expect(watch).toEqual(videos.slice(0, 4))
+  })
+
+  test("Featured's newest video skips the videos a curated Watch shows", async () => {
+    const newest = makeNewest()
+    setupApis({
+      slots: { watch: [newest.videos[1], newest.videos[0]] },
+      newest,
+    })
+
+    const { featured, watch } = await loadExploreResources()
+
+    expect(watch).toEqual([newest.videos[1], newest.videos[0]])
+    expect(featured.video).toEqual(newest.videos[2])
+  })
+
   test("Featured falls back part by part", async () => {
     const episodes = Array.from({ length: 3 }, () => lr.podcastEpisode())
     const newest = setupApis({ slots: { featured: episodes } })
