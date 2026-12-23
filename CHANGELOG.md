@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2026.12.23.1] - 2026-12-23
+
+### Changes
+
+- **feat: add an OCW Creative Commons license card to video pages** (#11) by 71461724+umar8hassan@users.noreply.github.com
+- **Remove the unused Django template Prettier plugin** (#14) by christopher.chudzicki@gmail.com
+
 ## [2026.12.22.4] - 2026-12-22
 
 ### Changes
