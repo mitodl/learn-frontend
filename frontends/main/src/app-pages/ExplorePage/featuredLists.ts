@@ -1,7 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query"
 import type { FeaturedList } from "api"
-import { featuredListsQueries } from "api/hooks/featuredLists"
 import { learningResourceQueries } from "api/hooks/learningResources"
+import {
+  featuredListResourceIds,
+  prefetchFeaturedLists,
+} from "@/common/featuredLists"
 
 /**
  * The featured list slots behind the Explore page's sections. Editors choose
@@ -24,7 +27,11 @@ export const EXPLORE_SLUGS = {
 
 export const EXPLORE_LISTS_PARAMS = { slug: Object.values(EXPLORE_SLUGS) }
 
-/** The most the list endpoint returns in one page. */
+/**
+ * The most the learning_resources list endpoint returns in one page
+ * (DefaultPagination's max_limit), which bounds the one request for every
+ * slot's resources.
+ */
 const MAX_LIST_LIMIT = 100
 
 /**
@@ -37,17 +44,9 @@ export const MAX_ITEMS_PER_SLOT = Math.floor(
   MAX_LIST_LIMIT / Object.keys(EXPLORE_SLUGS).length,
 )
 
-/**
- * The ids behind every slot's items, for one request, sorted so the query
- * (and its cache key) doesn't depend on slot order. Empty when no slot has
- * items, so nothing is fetched.
- */
+/** The ids behind every slot's items, for the one resource request. */
 export const exploreResourceIds = (lists: FeaturedList[]): number[] =>
-  [
-    ...new Set(
-      lists.flatMap((list) => list.resource_ids.slice(0, MAX_ITEMS_PER_SLOT)),
-    ),
-  ].sort((a, b) => a - b)
+  featuredListResourceIds(lists, MAX_ITEMS_PER_SLOT)
 
 /**
  * The request for the slots' resources. Passes `limit`: the endpoint's
@@ -58,19 +57,11 @@ export const exploreResourcesQuery = (ids: number[]) =>
 
 /**
  * Server prefetch of the slots and their resources, so curated sections
- * render with their items. Best-effort: a failure leaves the browser to fetch
- * them.
+ * render with their items.
  */
-export const prefetchExploreLists = async (queryClient: QueryClient) => {
-  try {
-    const lists = await queryClient.fetchQuery(
-      featuredListsQueries.list(EXPLORE_LISTS_PARAMS),
-    )
-    const ids = exploreResourceIds(lists.results)
-    if (ids.length) {
-      await queryClient.prefetchQuery(exploreResourcesQuery(ids))
-    }
-  } catch {
-    // The sections fetch for themselves.
-  }
-}
+export const prefetchExploreLists = (queryClient: QueryClient) =>
+  prefetchFeaturedLists(queryClient, {
+    listsParams: EXPLORE_LISTS_PARAMS,
+    resourceIds: exploreResourceIds,
+    resourcesQuery: exploreResourcesQuery,
+  })
