@@ -63,6 +63,7 @@ const useCuratedItems = () => {
         .filter((resource) => resource !== undefined)
     return {
       featured: slot(EXPLORE_SLUGS.featured),
+      watch: slot(EXPLORE_SLUGS.watch),
       listen: slot(EXPLORE_SLUGS.listen),
       read: slot(EXPLORE_SLUGS.read),
     }
@@ -77,12 +78,13 @@ const useCuratedItems = () => {
 /**
  * The page's resources, each section's share already picked out.
  *
- * Featured, Listen and Read show their slot's items, keeping only the types
- * each place shows. Where a slot has nothing to show, because it has no path
- * or no item of the right type, the place shows the newest resources instead,
- * sliced as before so the fallback sections don't repeat each other. Featured
- * falls back part by part: its video, its reading and its episodes. Watch
- * always shows the newest videos, skipping the one Featured shows.
+ * Featured, Watch, Listen and Read show their slot's items, keeping only the
+ * types each place shows. Where a slot has nothing to show, because it has no
+ * path or no item of the right type, the place shows the newest resources
+ * instead, sliced as before so the fallback sections don't repeat each other.
+ * Featured falls back part by part: its video, its reading and its episodes.
+ * Between Featured and Watch, a fallback video skips the videos the other
+ * section shows.
  *
  * Each section's loading flag covers its slot until the slot is known not to
  * be filled, so a curated section never flashes its fallback.
@@ -100,6 +102,17 @@ const useExploreResources = () => {
   const d = documents.data?.results
 
   const featuredVideo = ofType(curated.featured, ResourceTypeEnum.Video)[0]
+  const watchVideos = take(ofType(curated.watch, ResourceTypeEnum.Video), [
+    0,
+    size(VIDEO_SLICES.watch),
+  ])
+  const watchIds = new Set(watchVideos.map((video) => video.id))
+  /** The newest video Featured shows when its slot has none. */
+  const newestVideo = take(
+    v?.filter((video) => !watchIds.has(video.id)),
+    VIDEO_SLICES.featured,
+  )[0]
+  const shownFeaturedVideo = featuredVideo ?? newestVideo
   const featuredReading = ofType(curated.featured, ResourceTypeEnum.Document)[0]
   const featuredEpisodes = take(
     ofType(curated.featured, ResourceTypeEnum.PodcastEpisode),
@@ -118,7 +131,7 @@ const useExploreResources = () => {
 
   return {
     featured: {
-      video: featuredVideo ?? take(v, VIDEO_SLICES.featured)[0],
+      video: shownFeaturedVideo,
       reading: featuredReading ?? take(d, DOCUMENT_SLICES.featured)[0],
       episodes: featuredEpisodes.length
         ? featuredEpisodes
@@ -128,18 +141,16 @@ const useExploreResources = () => {
       episodesLoading: loading(featuredEpisodes.length > 0, episodes.isLoading),
     },
     /**
-     * The newest videos after the featured one. With a curated featured
-     * video, the newest isn't in Featured, so Watch starts with it, leaving
-     * out the curated one if it is among them.
+     * Without a curated Watch, the newest videos other than the one Featured
+     * shows.
      */
-    watch: featuredVideo
-      ? take(
-          v?.filter((video) => video.id !== featuredVideo.id),
+    watch: watchVideos.length
+      ? watchVideos
+      : take(
+          v?.filter((video) => video.id !== shownFeaturedVideo?.id),
           [0, size(VIDEO_SLICES.watch)],
-        )
-      : take(v, VIDEO_SLICES.watch),
-    // Which videos Watch starts at depends on the slot.
-    watchLoading: curated.isLoading || videos.isLoading,
+        ),
+    watchLoading: loading(watchVideos.length > 0, videos.isLoading),
     listen: listenEpisodes.length
       ? {
           feature: listenEpisodes[0],
