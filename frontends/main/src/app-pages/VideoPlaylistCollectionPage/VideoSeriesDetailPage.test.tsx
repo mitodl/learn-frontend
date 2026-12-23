@@ -1,7 +1,7 @@
 import React from "react"
 import { setMockResponse, urls, factories } from "api/test-utils"
 import { absoluteUrl, videoDetailPath } from "@/common/urls"
-import { renderWithProviders, screen, user } from "@/test-utils"
+import { renderWithProviders, screen, user, within } from "@/test-utils"
 import VideoSeriesDetailPage from "./VideoSeriesDetailPage"
 import { ResourceTypeEnum } from "api/v1"
 import type { VideoResource, VideoPlaylistResource } from "api/v1"
@@ -688,6 +688,62 @@ describe("VideoSeriesDetailPage", () => {
       )
       const data = JSON.parse(script!.textContent ?? "{}")
       expect(data.accessibilityFeature).toBeUndefined()
+    })
+  })
+
+  describe("Creative Commons license", () => {
+    const makeLicensedVideo = (license: string | null): VideoResource => {
+      const video = makeVideo()
+      return { ...video, video: { ...video.video!, license } }
+    }
+
+    test.each([
+      {
+        license: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        name: "Attribution-NonCommercial-ShareAlike 4.0 International",
+        icons: 4,
+      },
+      {
+        license: "https://creativecommons.org/licenses/by-nc/4.0/",
+        name: "Attribution-NonCommercial 4.0 International",
+        icons: 3,
+      },
+      {
+        license: "https://creativecommons.org/licenses/by-sa/4.0/",
+        name: "Attribution-ShareAlike 4.0 International",
+        icons: 3,
+      },
+      {
+        license: "https://creativecommons.org/licenses/by/4.0/",
+        name: "Attribution 4.0 International",
+        icons: 2,
+      },
+    ])("shows the video's license: $name", async ({ license, name, icons }) => {
+      renderPage({ video: makeLicensedVideo(license) })
+
+      const link = await screen.findByRole("link", { name })
+      expect(link).toHaveAttribute("href", license)
+      const card = link.closest("p")!.parentElement!
+      expect(within(card).getAllByRole("presentation")).toHaveLength(icons)
+      screen.getByText(/^This video is licensed under the Creative Commons/)
+    })
+
+    test.each([
+      { label: "no license", license: null },
+      {
+        label: "public domain",
+        license: "https://creativecommons.org/publicdomain/zero/1.0/",
+      },
+      {
+        label: "All Rights Reserved",
+        license: "https://en.wikipedia.org/wiki/All_rights_reserved",
+      },
+    ])("shows no license card for $label", async ({ license }) => {
+      const video = makeLicensedVideo(license)
+      renderPage({ video })
+
+      await screen.findByRole("heading", { name: video.title })
+      expect(screen.queryByText(/is licensed under/)).not.toBeInTheDocument()
     })
   })
 })

@@ -342,4 +342,36 @@ describe("VideoDetailPage", () => {
 
     await screen.findByTestId("video-js-player")
   })
+
+  describe("Creative Commons license", () => {
+    const makeLicensedVideo = (license: string | null): VideoResource => {
+      const video = makeVideo()
+      return { ...video, video: { ...video.video!, license } }
+    }
+
+    test("shows the video's license outside a playlist", async () => {
+      renderPage({
+        video: makeLicensedVideo(
+          "https://creativecommons.org/licenses/by-nc/4.0/",
+        ),
+      })
+
+      const link = await screen.findByRole("link", {
+        name: "Attribution-NonCommercial 4.0 International",
+      })
+      expect(link).toHaveAttribute(
+        "href",
+        "https://creativecommons.org/licenses/by-nc/4.0/",
+      )
+      screen.getByText(/^This video is licensed under the Creative Commons/)
+    })
+
+    test("shows no license for a video without one", async () => {
+      const video = makeLicensedVideo(null)
+      renderPage({ video })
+
+      await screen.findByRole("heading", { name: video.title })
+      expect(screen.queryByText(/is licensed under/)).not.toBeInTheDocument()
+    })
+  })
 })
