@@ -15,6 +15,10 @@ const mockUseExploreResources = jest.mocked(useExploreResources)
 
 const lr = factories.learningResources
 
+/** The grid holding Featured's columns. */
+const columns = () =>
+  screen.getByRole("heading", { name: "Featured" }).nextElementSibling!
+
 describe("FeaturedSection", () => {
   test("shows the video, the reading and the episodes under a hidden heading", () => {
     const video = lr.video()
@@ -40,6 +44,9 @@ describe("FeaturedSection", () => {
         within(list).getByRole("link", { name: episode.title }),
       ).toHaveAttribute("href", episode.learn_url)
     })
+    expect(getComputedStyle(columns()).gridTemplateColumns).toBe(
+      "minmax(0, 680fr) minmax(0, 540fr)",
+    )
   })
 
   test("leaves out the episode list when there are no episodes", () => {
@@ -56,7 +63,7 @@ describe("FeaturedSection", () => {
     expect(screen.queryByRole("list")).not.toBeInTheDocument()
   })
 
-  test("still shows the reading and episodes without a video", () => {
+  test("gives the reading and episodes the full width without a video", () => {
     const reading = lr.documentResource()
     const episode = lr.podcastEpisode()
     mockUseExploreResources.mockReturnValue(
@@ -71,6 +78,10 @@ describe("FeaturedSection", () => {
     expect(
       screen.getByRole("link", { name: episode.title }),
     ).toBeInTheDocument()
+    expect(columns().children).toHaveLength(1)
+    expect(getComputedStyle(columns()).gridTemplateColumns).toBe(
+      "minmax(0, 1fr)",
+    )
   })
 
   test("is hidden when it has nothing to show", () => {
