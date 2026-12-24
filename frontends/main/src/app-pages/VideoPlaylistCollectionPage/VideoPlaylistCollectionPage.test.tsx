@@ -1,5 +1,5 @@
 import React from "react"
-import { makeRequest, setMockResponse, urls, factories } from "api/test-utils"
+import { requests, setMockResponse, urls, factories } from "api/test-utils"
 import { videoDetailPath } from "@/common/urls"
 import { renderWithProviders, screen, user, within } from "@/test-utils"
 import VideoPage from "./VideoPlaylistCollectionPage"
@@ -343,12 +343,10 @@ describe("VideoPage", () => {
       expect(screen.queryByText("Other Collections")).not.toBeInTheDocument()
       // Nor are they fetched.
       expect(
-        makeRequest.mock.calls.some(([args]) =>
-          args.url.startsWith(
-            urls.learningResources.vectorSimilar({ id: playlist.id }),
-          ),
-        ),
-      ).toBe(false)
+        requests({
+          path: urls.learningResources.vectorSimilar({ id: playlist.id }),
+        }),
+      ).not.toHaveBeenMade()
     })
 
     test("loads the pick's thumbnail eagerly and first, and the rest lazily", async () => {

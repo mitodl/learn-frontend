@@ -8,7 +8,7 @@ import {
   setMockResponse,
   urls as learnUrls,
   factories as learnFactories,
-  makeRequest,
+  requests,
 } from "api/test-utils"
 import type {
   V2ProgramDetail,
@@ -415,16 +415,14 @@ describe("ProgramAsCoursePage", () => {
     await user.click(await findHeaderStartLearning())
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: enrollUrl }),
-      )
+      expect(requests({ method: "post", url: enrollUrl })).toHaveBeenMade()
     })
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "post",
         url: urls.enrollment.enrollmentsListV1(),
       }),
-    )
+    ).not.toHaveBeenMade()
   })
 
   test("Renders certificate track pricing card", async () => {

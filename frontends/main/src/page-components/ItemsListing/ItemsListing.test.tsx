@@ -5,7 +5,7 @@ import {
   SortableItem,
   LearningResourceListCardCondensed,
 } from "ol-components"
-import { factories, urls, makeRequest } from "api/test-utils"
+import { factories, urls, requests } from "api/test-utils"
 import {
   screen,
   expectProps,
@@ -248,13 +248,15 @@ describe.each([ListType.LearningPath, ListType.UserList])(
       act(() => simulateDrag(from, to))
 
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith({
-          method: "patch",
-          url: patchUrl(listType, active.id),
-          body: {
-            position: over.position,
-          },
-        })
+        expect(
+          requests({
+            method: "patch",
+            url: patchUrl(listType, active.id),
+            body: {
+              position: over.position,
+            },
+          }),
+        ).toHaveBeenMade()
       })
     })
 
@@ -268,11 +270,13 @@ describe.each([ListType.LearningPath, ListType.UserList])(
 
       act(() => simulateDrag(from, to))
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith({
-          method: "patch",
-          url: patchUrl(listType, active.id),
-          body: expect.anything(),
-        })
+        expect(
+          requests({
+            method: "patch",
+            url: patchUrl(listType, active.id),
+            body: expect.anything(),
+          }),
+        ).toHaveBeenMade()
       })
 
       expectProps(spySortableItem, { disabled: true })

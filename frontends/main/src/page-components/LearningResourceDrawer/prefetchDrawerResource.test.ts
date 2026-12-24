@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query"
-import { factories, makeRequest, setMockResponse, urls } from "api/test-utils"
+import { factories, setMockResponse, urls, requests } from "api/test-utils"
 import { learningResourceQueries } from "api/hooks/learningResources"
 import { prefetchDrawerResource } from "./prefetchDrawerResource"
 
@@ -34,7 +34,7 @@ test("prefetches nothing when ?resource= is not a resource id", async () => {
     Promise.resolve({ resource: "12abc" }),
   )
 
-  expect(makeRequest).not.toHaveBeenCalled()
+  expect(requests()).not.toHaveBeenMade()
   expect(queryClient.getQueryCache().getAll()).toHaveLength(0)
 })
 

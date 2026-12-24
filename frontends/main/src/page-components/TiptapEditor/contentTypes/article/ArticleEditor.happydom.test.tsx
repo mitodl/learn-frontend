@@ -7,7 +7,13 @@
 import React from "react"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { setMockResponse, factories, urls, makeRequest } from "api/test-utils"
+import {
+  setMockResponse,
+  factories,
+  urls,
+  requests,
+  type RequestFilter,
+} from "api/test-utils"
 import type { JSONContent } from "@tiptap/react"
 import { ArticleEditor } from "./ArticleEditor"
 import { renderWithProviders } from "@/test-utils"
@@ -30,15 +36,12 @@ const AUTOSAVE_DELAY_MS = 2000
  * so a state update the save causes after that is outside `act` and fails the
  * test.
  */
-const waitForSaveToSettle = (
-  request: Record<string, unknown>,
-  timeout = 6000,
-) =>
+const waitForSaveToSettle = (request: RequestFilter, timeout = 6000) =>
   waitFor(
     () => {
       /* eslint-disable testing-library/no-wait-for-multiple-assertions --
          one condition, met only when all three hold; see above */
-      expect(makeRequest).toHaveBeenCalledWith(expect.objectContaining(request))
+      expect(requests(request)).toHaveBeenMade()
       expect(screen.getByText("Saved")).toBeInTheDocument()
       expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled()
       /* eslint-enable testing-library/no-wait-for-multiple-assertions */
@@ -313,8 +316,8 @@ describe("ArticleEditor settings", () => {
     // The exact body matters as much as the topics: sending the editor's
     // current content or published state here would push unsaved edits live.
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: {
             topics: [topic.id],
@@ -322,7 +325,7 @@ describe("ArticleEditor settings", () => {
             seo_description_override: "",
           },
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 
@@ -349,8 +352,8 @@ describe("ArticleEditor settings", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save Settings" }))
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: {
             topics: [7],
@@ -358,7 +361,7 @@ describe("ArticleEditor settings", () => {
             seo_description_override: "What this is about.",
           },
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 
@@ -440,21 +443,19 @@ describe("ArticleEditor publish confirmation", () => {
     await screen.findByText(
       "Publishing this article will make it publicly available. You can unpublish it again at any time.",
     )
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "patch" }),
-    )
+    expect(requests({ method: "patch" })).not.toHaveBeenMade()
 
     await userEvent.click(
       screen.getByRole("button", { name: "Yes, Publish article" }),
     )
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: expect.objectContaining({ is_published: true }),
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 
@@ -467,9 +468,7 @@ describe("ArticleEditor publish confirmation", () => {
     await screen.findByRole("heading", { name: "Publish article" })
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
 
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "patch" }),
-    )
+    expect(requests({ method: "patch" })).not.toHaveBeenMade()
   })
 
   test("re-saving an already published article does not ask", async () => {
@@ -517,9 +516,7 @@ describe("ArticleEditor publish confirmation errors", () => {
 
     // The request was attempted...
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "patch" }),
-      )
+      expect(requests({ method: "patch" })).toHaveBeenMade()
     })
     // ...and because it failed, the dialog is still there to retry from.
     expect(
@@ -582,9 +579,7 @@ describe("ArticleEditor topics requirement", () => {
     expect(
       screen.queryByRole("heading", { name: "Publish article" }),
     ).not.toBeInTheDocument()
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "patch" }),
-    )
+    expect(requests({ method: "patch" })).not.toHaveBeenMade()
     /* The section says why it opened, rather than leaving the editor to guess. */
     await screen.findByText("Select at least one topic to publish your article")
   })
@@ -602,12 +597,12 @@ describe("ArticleEditor topics requirement", () => {
     // SEO fields -- is the draft save's to enforce.
     await waitFor(
       () => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "patch",
             body: expect.objectContaining({ is_published: false }),
           }),
-        )
+        ).toHaveBeenMade()
       },
       { timeout: 6000 },
     )
@@ -644,8 +639,8 @@ describe("ArticleEditor topics requirement", () => {
     )
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: expect.objectContaining({
             is_published: true,
@@ -653,7 +648,7 @@ describe("ArticleEditor topics requirement", () => {
             topics: [topic.id],
           }),
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 
@@ -682,12 +677,12 @@ describe("ArticleEditor topics requirement", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save Settings" }))
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: expect.objectContaining({ topics: [] }),
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 
@@ -715,9 +710,7 @@ describe("ArticleEditor topics requirement", () => {
      */
     expect(screen.getByRole("button", { name: "Save Settings" })).toBeDisabled()
     await screen.findByText("A published article needs at least one topic")
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "patch" }),
-    )
+    expect(requests({ method: "patch" })).not.toHaveBeenMade()
   })
 
   test("closing the drawer abandons the held-back publish", async () => {
@@ -745,8 +738,8 @@ describe("ArticleEditor topics requirement", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save Settings" }))
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: {
             topics: [topic.id],
@@ -754,14 +747,14 @@ describe("ArticleEditor topics requirement", () => {
             seo_description_override: "",
           },
         }),
-      )
+      ).toHaveBeenMade()
     })
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "patch",
         body: expect.objectContaining({ is_published: true }),
       }),
-    )
+    ).not.toHaveBeenMade()
   })
 })
 
@@ -802,9 +795,7 @@ describe("ArticleEditor SEO requirement", () => {
     expect(
       screen.queryByRole("heading", { name: "Publish article" }),
     ).not.toBeInTheDocument()
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "patch" }),
-    )
+    expect(requests({ method: "patch" })).not.toHaveBeenMade()
     /* The section says why it opened, rather than leaving the editor to
        guess -- and asks only for the description, since the title resolves
        from the content's own. */
@@ -890,8 +881,8 @@ describe("ArticleEditor SEO requirement", () => {
      * still the content's, and still following it.
      */
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: expect.objectContaining({
             is_published: true,
@@ -899,7 +890,7 @@ describe("ArticleEditor SEO requirement", () => {
             seo_description_override: "A description for search results.",
           }),
         }),
-      )
+      ).toHaveBeenMade()
     })
   }, 30000)
 
@@ -953,12 +944,12 @@ describe("ArticleEditor SEO requirement", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save Settings" }))
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: expect.objectContaining({ seo_title_override: "" }),
         }),
-      )
+      ).toHaveBeenMade()
     })
   }, 30000)
 
@@ -1002,9 +993,7 @@ describe("ArticleEditor SEO requirement", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save Settings" }))
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "patch" }),
-      )
+      expect(requests({ method: "patch" })).toHaveBeenMade()
     })
   })
 
@@ -1023,8 +1012,8 @@ describe("ArticleEditor SEO requirement", () => {
 
     /* Nothing typed, so nothing overridden -- and that is a valid save. */
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: {
             topics: [7],
@@ -1032,7 +1021,7 @@ describe("ArticleEditor SEO requirement", () => {
             seo_description_override: "",
           },
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 })
@@ -1050,9 +1039,7 @@ describe("ArticleEditor autosave", () => {
     )
 
     // Not on every keystroke: the write waits for the typing to stop.
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "patch" }),
-    )
+    expect(requests({ method: "patch" })).not.toHaveBeenMade()
 
     await waitForSaveToSettle({
       method: "patch",
@@ -1099,10 +1086,7 @@ describe("ArticleEditor autosave", () => {
       12000,
     )
 
-    const posts = makeRequest.mock.calls.filter(
-      (call) => call[0]?.method === "post",
-    )
-    expect(posts).toHaveLength(1)
+    expect(requests({ method: "post" })).toHaveBeenMadeTimes(1)
   }, 30000)
 
   test("an autosave of an existing draft asks for no navigation", async () => {
@@ -1206,12 +1190,12 @@ describe("ArticleEditor autosave", () => {
     )
     await waitFor(
       () => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "patch",
             body: expect.objectContaining({ is_published: false }),
           }),
-        )
+        ).toHaveBeenMade()
       },
       { timeout: 12000 },
     )
@@ -1266,12 +1250,12 @@ describe("ArticleEditor autosave", () => {
     // Wait for the draft write to start, then publish while it is in flight.
     await waitFor(
       () => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "patch",
             body: expect.objectContaining({ is_published: false }),
           }),
-        )
+        ).toHaveBeenMade()
       },
       { timeout: 6000 },
     )
@@ -1284,12 +1268,12 @@ describe("ArticleEditor autosave", () => {
 
     await waitFor(
       () => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "patch",
             body: expect.objectContaining({ is_published: true }),
           }),
-        )
+        ).toHaveBeenMade()
       },
       { timeout: 8000 },
     )
@@ -1303,10 +1287,9 @@ describe("ArticleEditor autosave", () => {
     // Settled before teardown, so nothing updates after the test ends.
     await waitFor(() => expect(screen.queryByRole("dialog")).toBe(null))
 
-    const bodies = makeRequest.mock.calls
-      .filter((call) => call[0]?.method === "patch")
+    const bodies = requests({ method: "patch" })
       // `body` is deliberately `unknown` in the request harness.
-      .map((call) => (call[0].body as { is_published?: boolean }).is_published)
+      .map(({ body }) => (body as { is_published?: boolean }).is_published)
     expect(bodies).toEqual([false, true])
   }, 25000)
 
@@ -1324,9 +1307,7 @@ describe("ArticleEditor autosave", () => {
     await new Promise((resolve) => setTimeout(resolve, 3500))
 
     /* Edits to something public go live only when Publish is pressed. */
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "patch" }),
-    )
+    expect(requests({ method: "patch" })).not.toHaveBeenMade()
   }, 15000)
 
   test("the indicator is a live region before it has anything to say", async () => {

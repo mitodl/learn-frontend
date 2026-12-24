@@ -6,7 +6,7 @@ import {
   setupReactQueryTest,
   assertNormalizesPaginationNext,
 } from "../test-utils"
-import { setMockResponse, urls, makeRequest } from "../../test-utils"
+import { setMockResponse, urls, requests } from "../../test-utils"
 import { learningResourceKeys } from "../learningResources/queries"
 import {
   useLearningPathsDetail,
@@ -22,19 +22,15 @@ import { learningPathKeys } from "./queries"
 const factory = factories.learningResources
 
 /**
- * Assert that `hook` queries the API with the correct `url`, `method`, and
- * exposes the API's data.
+ * Assert that `hook` GETs `url` and exposes the API's data.
  */
 const assertApiCalled = async (
   result: { current: UseQueryResult },
   url: string,
-  method: string,
   data: unknown,
 ) => {
   await waitFor(() => expect(result.current.isLoading).toBe(false))
-  expect(makeRequest).toHaveBeenCalledWith(
-    expect.objectContaining({ method: method.toLowerCase(), url }),
-  )
+  expect(requests({ method: "get", url })).toHaveBeenMade()
   expect(result.current.data).toEqual(data)
 }
 
@@ -50,7 +46,7 @@ describe("useLearningPathsList", () => {
       const useTestHook = () => useLearningPathsList(params)
       const { result } = renderHook(useTestHook, { wrapper })
 
-      await assertApiCalled(result, url, "GET", data)
+      await assertApiCalled(result, url, data)
     },
   )
 })
@@ -87,7 +83,7 @@ describe("useLearningPathsRetrieve", () => {
     const useTestHook = () => useLearningPathsDetail(params.id)
     const { result } = renderHook(useTestHook, { wrapper })
 
-    await assertApiCalled(result, url, "GET", data)
+    await assertApiCalled(result, url, data)
   })
 })
 
@@ -130,11 +126,13 @@ describe("LearningPath CRUD", () => {
     result.current.mutate(requestData)
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(makeRequest).toHaveBeenCalledWith({
-      method: "post",
-      url,
-      body: requestData,
-    })
+    expect(
+      requests({
+        method: "post",
+        url,
+        body: requestData,
+      }),
+    ).toHaveBeenMade()
 
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ["learningPaths", "list"],
@@ -154,9 +152,7 @@ describe("LearningPath CRUD", () => {
     })
     result.current.mutate({ id: path.id })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "delete", url }),
-    )
+    expect(requests({ method: "delete", url })).toHaveBeenMade()
 
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ["learningPaths", "list"],
@@ -182,11 +178,13 @@ describe("LearningPath CRUD", () => {
     result.current.mutate(patch)
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(makeRequest).toHaveBeenCalledWith({
-      method: "patch",
-      url,
-      body: patch,
-    })
+    expect(
+      requests({
+        method: "patch",
+        url,
+        body: patch,
+      }),
+    ).toHaveBeenMade()
 
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ["learningPaths", "list"],

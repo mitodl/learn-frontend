@@ -1,4 +1,4 @@
-import { factories, makeRequest, setMockResponse, urls } from "api/test-utils"
+import { factories, requests, setMockResponse, urls } from "api/test-utils"
 import Page from "./page"
 import { getServerFlags } from "@/common/serverFeatureFlags"
 import { FeatureFlags } from "@/common/feature_flags"
@@ -46,16 +46,8 @@ test("prefetches vector results by default", async () => {
     searchParams: Promise.resolve({ q: "test" }),
   })
 
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.vectorResources()),
-    ),
-  ).toBe(true)
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.resources()),
-    ),
-  ).toBe(false)
+  expect(requests({ path: urls.search.vectorResources() })).toHaveBeenMade()
+  expect(requests({ path: urls.search.resources() })).not.toHaveBeenMade()
 })
 
 test("prefetches OpenSearch results when vector_search is disabled", async () => {
@@ -64,16 +56,8 @@ test("prefetches OpenSearch results when vector_search is disabled", async () =>
     searchParams: Promise.resolve({ q: "test", vector_search: "false" }),
   })
 
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.resources()),
-    ),
-  ).toBe(true)
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.vectorResources()),
-    ),
-  ).toBe(false)
+  expect(requests({ path: urls.search.resources() })).toHaveBeenMade()
+  expect(requests({ path: urls.search.vectorResources() })).not.toHaveBeenMade()
 })
 
 test("prefetches OpenSearch results when the env kill switch is set", async () => {
@@ -84,16 +68,8 @@ test("prefetches OpenSearch results when the env kill switch is set", async () =
     searchParams: Promise.resolve({ q: "test" }),
   })
 
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.resources()),
-    ),
-  ).toBe(true)
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.vectorResources()),
-    ),
-  ).toBe(false)
+  expect(requests({ path: urls.search.resources() })).toHaveBeenMade()
+  expect(requests({ path: urls.search.vectorResources() })).not.toHaveBeenMade()
 })
 
 test("prefetches OpenSearch results when the server's disable-hybrid-search flag is on", async () => {
@@ -106,16 +82,8 @@ test("prefetches OpenSearch results when the server's disable-hybrid-search flag
     searchParams: Promise.resolve({ q: "test" }),
   })
 
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.resources()),
-    ),
-  ).toBe(true)
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.vectorResources()),
-    ),
-  ).toBe(false)
+  expect(requests({ path: urls.search.resources() })).toHaveBeenMade()
+  expect(requests({ path: urls.search.vectorResources() })).not.toHaveBeenMade()
 })
 
 test("vector_search=true overrides the env kill switch", async () => {
@@ -126,16 +94,8 @@ test("vector_search=true overrides the env kill switch", async () => {
     searchParams: Promise.resolve({ q: "test", vector_search: "true" }),
   })
 
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.vectorResources()),
-    ),
-  ).toBe(true)
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.resources()),
-    ),
-  ).toBe(false)
+  expect(requests({ path: urls.search.vectorResources() })).toHaveBeenMade()
+  expect(requests({ path: urls.search.resources() })).not.toHaveBeenMade()
 })
 
 test("prefetches vector results when vector_search is enabled", async () => {
@@ -148,17 +108,11 @@ test("prefetches vector results when vector_search is enabled", async () => {
     }),
   })
 
-  const vectorCall = makeRequest.mock.calls.find(([args]) =>
-    args.url.startsWith(urls.search.vectorResources()),
-  )
-  expect(vectorCall).toBeDefined()
-  expect(
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.startsWith(urls.search.resources()),
-    ),
-  ).toBe(false)
+  const vectorRequests = requests({ path: urls.search.vectorResources() })
+  expect(vectorRequests).toHaveBeenMade()
+  expect(requests({ path: urls.search.resources() })).not.toHaveBeenMade()
 
-  const searchParams = new URL(vectorCall?.[0].url ?? "").searchParams
+  const { searchParams } = vectorRequests[0]
   expect(searchParams.get("hybrid_search")).toBe("true")
   expect(searchParams.get("q")).toBe("test")
   expect(searchParams.has("topic")).toBe(false)

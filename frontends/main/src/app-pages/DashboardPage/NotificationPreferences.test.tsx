@@ -7,7 +7,7 @@ import {
   user,
   waitFor,
 } from "@/test-utils"
-import { setMockResponse, makeRequest } from "api/test-utils"
+import { setMockResponse, requests } from "api/test-utils"
 import { urls as mitxonlineUrls } from "api/mitxonline-test-utils"
 
 /**
@@ -150,8 +150,8 @@ describe("NotificationPreferences", () => {
     const row = await rowFor("grouped_notification")
     await user.click(within(row).getByLabelText("In course"))
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "put",
         url: mitxonlineUrls.notificationPreferences.put(),
         body: {
@@ -161,7 +161,7 @@ describe("NotificationPreferences", () => {
           value: false,
         },
       }),
-    )
+    ).toHaveBeenMade()
   })
 
   test("shows a visible Email frequency label next to each cadence select", async () => {
@@ -233,8 +233,8 @@ describe("NotificationPreferences", () => {
     await user.click(within(row).getByRole("combobox"))
     await user.click(await screen.findByRole("option", { name: "Immediately" }))
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "put",
         url: mitxonlineUrls.notificationPreferences.put(),
         body: {
@@ -244,7 +244,7 @@ describe("NotificationPreferences", () => {
           email_cadence: "Immediately",
         },
       }),
-    )
+    ).toHaveBeenMade()
   })
 
   test("hides email controls when the API turns email preferences off", async () => {
@@ -331,13 +331,9 @@ describe("NotificationPreferences", () => {
     )
     await user.click(within(row).getByLabelText("In course"))
 
+    await waitFor(() => expect(requests({ method: "put" })).toHaveBeenMade())
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "put" }),
-      ),
-    )
-    await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledTimes(
+      expect(requests()).toHaveBeenMadeTimes(
         // initial GET + PUT + refetch GET
         3,
       ),

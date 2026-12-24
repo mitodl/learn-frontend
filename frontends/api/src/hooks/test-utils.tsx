@@ -1,7 +1,7 @@
 import React from "react"
 import { waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { setMockResponse, makeRequest } from "../test-utils"
+import { setMockResponse, requests } from "../test-utils"
 
 const setupReactQueryTest = () => {
   const queryClient = new QueryClient({
@@ -67,9 +67,7 @@ const assertNormalizesPaginationNext = async ({
   result.current.fetchNextPage()
   await waitFor(() => expect(result.current.isFetching).toBe(false))
 
-  expect(makeRequest).toHaveBeenCalledWith(
-    expect.objectContaining({ method: "get", url: secondUrl }),
-  )
+  expect(requests({ method: "get", url: secondUrl })).toHaveBeenMade()
 }
 
 export { setupReactQueryTest, assertNormalizesPaginationNext }

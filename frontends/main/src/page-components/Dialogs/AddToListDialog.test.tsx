@@ -2,7 +2,7 @@ import { faker } from "@faker-js/faker/locale/en"
 import * as NiceModal from "@ebay/nice-modal-react"
 import { AddToLearningPathDialog, AddToUserListDialog } from "./AddToListDialog"
 
-import { setMockResponse, makeRequest, factories, urls } from "api/test-utils"
+import { setMockResponse, factories, urls, requests } from "api/test-utils"
 
 import {
   renderWithProviders,
@@ -184,11 +184,13 @@ describe.each([ListType.LearningPath, ListType.UserList])(
       const saveButton = await screen.findByRole("button", { name: "Save" })
       await user.click(saveButton)
 
-      expect(makeRequest).toHaveBeenCalledWith({
-        method: "patch",
-        url: setRelationshipsUrl,
-        body: {},
-      })
+      expect(
+        requests({
+          method: "patch",
+          url: setRelationshipsUrl,
+          body: {},
+        }),
+      ).toHaveBeenMade()
     })
 
     test("Clicking a checked list and clicking save removes item from that list", async () => {
@@ -243,11 +245,13 @@ describe.each([ListType.LearningPath, ListType.UserList])(
       const saveButton = await screen.findByRole("button", { name: "Save" })
       await user.click(saveButton)
 
-      expect(makeRequest).toHaveBeenCalledWith({
-        method: "patch",
-        url: setRelationshipUrl,
-        body: {},
-      })
+      expect(
+        requests({
+          method: "patch",
+          url: setRelationshipUrl,
+          body: {},
+        }),
+      ).toHaveBeenMade()
     })
 
     test("Clicking 'Create New list' opens the create list dialog", async () => {

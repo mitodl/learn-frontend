@@ -1,5 +1,5 @@
 import React from "react"
-import { setMockResponse, urls, factories, makeRequest } from "api/test-utils"
+import { setMockResponse, urls, factories, requests } from "api/test-utils"
 import { waitFor } from "@testing-library/react"
 import { renderWithProviders, screen, user } from "@/test-utils"
 import {
@@ -120,20 +120,20 @@ describe("ProductPageAskTimSection", () => {
     )
 
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "get",
           url: expect.stringContaining("readable_id=course-v1%3AMITx%2BTEST"),
         }),
-      ),
+      ).toHaveBeenMade(),
     )
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "get",
           url: expect.stringContaining("limit=1"),
         }),
-      ),
+      ).toHaveBeenMade(),
     )
 
     expect(
@@ -157,11 +157,11 @@ describe("ProductPageAskTimSection", () => {
     expect(
       screen.queryByRole("link", { name: /ask tim/i }),
     ).not.toBeInTheDocument()
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         url: expect.stringContaining("readable_id="),
       }),
-    )
+    ).not.toHaveBeenMade()
   })
 
   test("renders Ask TIM button for a program resource", async () => {
@@ -241,11 +241,11 @@ describe("ProductPageAskTimSection", () => {
       />,
     )
 
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         url: expect.stringContaining("readable_id="),
       }),
-    )
+    ).not.toHaveBeenMade()
     expect(
       screen.queryByRole("link", { name: /ask tim/i }),
     ).not.toBeInTheDocument()

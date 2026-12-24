@@ -9,10 +9,10 @@ import {
   setupLocationMock,
 } from "@/test-utils"
 import {
-  makeRequest,
   setMockResponse,
   urls as apiUrls,
   factories as apiFactories,
+  requests,
 } from "api/test-utils"
 import {
   urls as mitxUrls,
@@ -429,11 +429,13 @@ describe("CourseEnrollmentDialog", () => {
       await user.click(enrollButton)
 
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith({
-          method: "post",
-          url: mitxUrls.enrollment.enrollmentsListV1(),
-          body: { run_id: run.id },
-        })
+        expect(
+          requests({
+            method: "post",
+            url: mitxUrls.enrollment.enrollmentsListV1(),
+            body: { run_id: run.id },
+          }),
+        ).toHaveBeenMade()
       })
     })
 
@@ -464,21 +466,21 @@ describe("CourseEnrollmentDialog", () => {
 
       // Verify clear basket API was called first
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "delete",
             url: clearUrl,
           }),
-        )
+        ).toHaveBeenMade()
       })
 
       // Verify create basket API was called
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: basketUrl,
         }),
-      )
+      ).toHaveBeenMade()
 
       // Verify redirect to cart page
       expect(assign).toHaveBeenCalledWith(

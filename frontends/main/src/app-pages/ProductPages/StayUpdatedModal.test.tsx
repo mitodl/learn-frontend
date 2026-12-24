@@ -5,7 +5,7 @@ import {
   HubspotFormInput,
   type HubspotFormProps,
 } from "ol-components"
-import { setMockResponse, urls, factories, makeRequest } from "api/test-utils"
+import { setMockResponse, urls, factories, requests } from "api/test-utils"
 import { renderWithProviders, screen, user, act, waitFor } from "@/test-utils"
 import { StayUpdatedModal } from "./StayUpdatedModal"
 import { STAY_UPDATED_FORM_ID } from "./test-utils/stayUpdated"
@@ -50,8 +50,6 @@ const showModal = (
 describe("StayUpdatedModal", () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY = "test-site-key"
-    makeRequest.mockClear()
-
     mockedHubspotForm.mockImplementation((props: HubspotFormProps) => (
       <div>
         <button
@@ -120,13 +118,17 @@ describe("StayUpdatedModal", () => {
     await screen.findByRole("dialog", { name: "Stay Updated" })
     await user.click(screen.getByRole("button", { name: "Notify Me" }))
 
-    expect(makeRequest).toHaveBeenCalledWith({
-      method: "post",
-      url: urls.hubspot.submit(CUSTOM_FORM_ID),
-      body: expect.objectContaining({
-        fields: expect.arrayContaining([{ name: "email", value: TEST_EMAIL }]),
+    expect(
+      requests({
+        method: "post",
+        url: urls.hubspot.submit(CUSTOM_FORM_ID),
+        body: expect.objectContaining({
+          fields: expect.arrayContaining([
+            { name: "email", value: TEST_EMAIL },
+          ]),
+        }),
       }),
-    })
+    ).toHaveBeenMade()
   })
 
   it("shows the success view with the submitted email after form submission", async () => {
@@ -214,19 +216,21 @@ describe("StayUpdatedModal", () => {
     await screen.findByRole("dialog", { name: "Stay Updated" })
     await user.click(screen.getByRole("button", { name: "Notify Me" }))
 
-    expect(makeRequest).toHaveBeenCalledWith({
-      method: "post",
-      url: urls.hubspot.submit(STAY_UPDATED_FORM_ID),
-      body: expect.objectContaining({
-        fields: expect.arrayContaining([
-          { name: "email", value: TEST_EMAIL },
-          {
-            name: "product_of_interest",
-            value: [TEST_PRODUCT_READABLE_ID],
-          },
-        ]),
+    expect(
+      requests({
+        method: "post",
+        url: urls.hubspot.submit(STAY_UPDATED_FORM_ID),
+        body: expect.objectContaining({
+          fields: expect.arrayContaining([
+            { name: "email", value: TEST_EMAIL },
+            {
+              name: "product_of_interest",
+              value: [TEST_PRODUCT_READABLE_ID],
+            },
+          ]),
+        }),
       }),
-    })
+    ).toHaveBeenMade()
   })
 
   it("submits product_of_interest when the HubSpot response uses field_groups", async () => {
@@ -255,19 +259,21 @@ describe("StayUpdatedModal", () => {
     await screen.findByRole("dialog", { name: "Stay Updated" })
     await user.click(screen.getByRole("button", { name: "Notify Me" }))
 
-    expect(makeRequest).toHaveBeenCalledWith({
-      method: "post",
-      url: urls.hubspot.submit(STAY_UPDATED_FORM_ID),
-      body: expect.objectContaining({
-        fields: expect.arrayContaining([
-          { name: "email", value: TEST_EMAIL },
-          {
-            name: "product_of_interest",
-            value: [TEST_PRODUCT_READABLE_ID],
-          },
-        ]),
+    expect(
+      requests({
+        method: "post",
+        url: urls.hubspot.submit(STAY_UPDATED_FORM_ID),
+        body: expect.objectContaining({
+          fields: expect.arrayContaining([
+            { name: "email", value: TEST_EMAIL },
+            {
+              name: "product_of_interest",
+              value: [TEST_PRODUCT_READABLE_ID],
+            },
+          ]),
+        }),
       }),
-    })
+    ).toHaveBeenMade()
   })
 
   it("omits product_of_interest when the readable id has no matching option value", async () => {
@@ -296,14 +302,13 @@ describe("StayUpdatedModal", () => {
     await screen.findByRole("dialog", { name: "Stay Updated" })
     await user.click(screen.getByRole("button", { name: "Notify Me" }))
 
-    const postCall = makeRequest.mock.calls.find(
-      ([args]) =>
-        args.method === "post" &&
-        args.url === urls.hubspot.submit(STAY_UPDATED_FORM_ID),
-    )
-    expect(postCall).toBeDefined()
+    const submissions = requests({
+      method: "post",
+      url: urls.hubspot.submit(STAY_UPDATED_FORM_ID),
+    })
+    expect(submissions).toHaveBeenMade()
 
-    const requestBody = postCall?.[0].body as {
+    const requestBody = submissions[0].body as {
       fields?: Array<{ name: string; value: unknown }>
     }
     expect(requestBody.fields).toEqual(

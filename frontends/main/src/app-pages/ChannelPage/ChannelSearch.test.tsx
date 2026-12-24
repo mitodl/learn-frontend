@@ -6,7 +6,7 @@ import {
   renderWithProviders,
   user,
 } from "@/test-utils"
-import { setMockResponse, urls, factories, makeRequest } from "api/test-utils"
+import { setMockResponse, urls, factories, requests } from "api/test-utils"
 import type {
   LearningResourcesSearchResponse,
   PaginatedLearningResourceOfferorDetailList,
@@ -159,16 +159,12 @@ const setMockApiResponses = ({
 }
 
 const getLastApiSearchParams = () => {
-  const call = makeRequest.mock.calls.find(([args]) => {
-    if (args.method !== "get") return false
-    return (
-      args.url.startsWith(urls.search.resources()) ||
-      args.url.startsWith(urls.search.vectorResources())
-    )
-  })
-  invariant(call)
-  const fullUrl = new URL(call[0].url, "http://mit.edu")
-  return fullUrl.searchParams
+  const searchPaths = [urls.search.resources(), urls.search.vectorResources()]
+  const request = requests({ method: "get" }).find(({ path }) =>
+    searchPaths.includes(path),
+  )
+  invariant(request)
+  return request.searchParams
 }
 
 describe("ChannelSearch", () => {
@@ -214,12 +210,12 @@ describe("ChannelSearch", () => {
     })
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "get",
           url: expect.stringContaining(urls.search.vectorResources()),
         }),
-      )
+      ).toHaveBeenMade()
     })
 
     const apiSearchParams = getLastApiSearchParams()
@@ -242,19 +238,19 @@ describe("ChannelSearch", () => {
     })
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "get",
           url: expect.stringContaining(urls.search.vectorResources()),
         }),
-      )
+      ).toHaveBeenMade()
     })
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "get",
         url: expect.stringContaining(urls.search.resources()),
       }),
-    )
+    ).not.toHaveBeenMade()
   })
 
   test("Channel pages fall back to OpenSearch when disable-hybrid-search is enabled", async () => {
@@ -268,19 +264,19 @@ describe("ChannelSearch", () => {
     })
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "get",
           url: expect.stringContaining(urls.search.resources()),
         }),
-      )
+      ).toHaveBeenMade()
     })
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "get",
         url: expect.stringContaining(urls.search.vectorResources()),
       }),
-    )
+    ).not.toHaveBeenMade()
   })
 
   test("Topic channel page with search term preserves constant search parameters in API request", async () => {
@@ -296,12 +292,12 @@ describe("ChannelSearch", () => {
     })
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "get",
           url: expect.stringContaining(urls.search.vectorResources()),
         }),
-      )
+      ).toHaveBeenMade()
     })
 
     const apiSearchParams = getLastApiSearchParams()
@@ -422,7 +418,7 @@ describe("ChannelSearch", () => {
       })
 
       await waitFor(() => {
-        expect(makeRequest.mock.calls.length > 0).toBe(true)
+        expect(requests()).toHaveBeenMade()
       })
       const apiSearchParams = getLastApiSearchParams()
       expect(Object.fromEntries(apiSearchParams.entries())).toEqual(
@@ -473,7 +469,7 @@ describe("ChannelSearch", () => {
       })
 
       await waitFor(() => {
-        expect(makeRequest.mock.calls.length > 0).toBe(true)
+        expect(requests()).toHaveBeenMade()
       })
 
       const facetsContainer = screen.getByTestId("facets-container")
@@ -514,7 +510,7 @@ describe("ChannelSearch", () => {
     })
 
     await waitFor(() => {
-      expect(makeRequest.mock.calls.length > 0).toBe(true)
+      expect(requests()).toHaveBeenMade()
     })
 
     // "level" is not a default facet for this channel type, but it is requested
@@ -715,7 +711,7 @@ describe("ChannelSearch", () => {
     expect(tabs[0]).toHaveAttribute("aria-selected", "true")
 
     await waitFor(() => {
-      expect(makeRequest.mock.calls.length > 0).toBe(true)
+      expect(requests()).toHaveBeenMade()
     })
     expect(getLastApiSearchParams().getAll("resource_type_group")).toEqual([
       "course",
