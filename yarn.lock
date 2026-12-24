@@ -2242,13 +2242,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mitodl/mit-learn-api-axios@npm:2026.1215.0, @mitodl/mit-learn-api-axios@npm:^2026.8.19":
-  version: 2026.1215.0
-  resolution: "@mitodl/mit-learn-api-axios@npm:2026.1215.0"
+"@mitodl/mit-learn-api-axios@npm:2026.1222.1, @mitodl/mit-learn-api-axios@npm:^2026.8.19":
+  version: 2026.1222.1
+  resolution: "@mitodl/mit-learn-api-axios@npm:2026.1222.1"
   dependencies:
     "@types/node": "npm:^22.0.0"
     axios: "npm:^1.6.5"
-  checksum: 10/ac13503b8d0a7457b3122eeae38ababc282e4d5015e307bdb56cdf5b71ee52685e32ac995f23561f5e6a4952e27e6cd45e9e94a4a357999617fbb906c8702111
+  checksum: 10/48da815670a0ba644096a4f8260e7ac1db63e810e615673ab3af762fbfcc795c48b2a990fc94090493197b9ea7bb1e0283722156f9776611a606be361ce2e963
   languageName: node
   linkType: hard
 
@@ -7222,7 +7222,7 @@ __metadata:
   resolution: "api@workspace:frontends/api"
   dependencies:
     "@faker-js/faker": "npm:^10.5.0"
-    "@mitodl/mit-learn-api-axios": "npm:2026.1215.0"
+    "@mitodl/mit-learn-api-axios": "npm:2026.1222.1"
     "@mitodl/mitxonline-api-axios": "npm:2026.1215.1"
     "@mitodl/ol-analytics-dashboard-api-axios": "npm:2026.1203.1"
     "@tanstack/react-query": "npm:^5.66.0"

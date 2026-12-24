@@ -29,8 +29,6 @@ export const SEARCH_VIDEOS_AND_PODCASTS = querifiedSearchUrl([
   ["resource_type", "podcast_episode"],
 ])
 
-/** Where "Give now" goes while the Support page's feature flag is off. */
-export const OCW_GIVE_URL = "https://giving.mit.edu/give/to/ocw/"
 /** OCW's signup page; it prefills its Mailchimp form from the EMAIL param. */
 export const OCW_NEWSLETTER_URL = "https://ocw.mit.edu/newsletter/"
 

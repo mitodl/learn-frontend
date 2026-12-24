@@ -22,7 +22,6 @@ import {
   SEARCH,
   ORGANIZATIONAL_LEARNING,
   DASHBOARD_HOME,
-  SUPPORT,
   EXPLORE,
   LEARN,
   EARN,
@@ -32,6 +31,7 @@ import { analytics } from "@/common/analytics"
 import { PostHogEvents } from "@/common/constants"
 import { FeatureFlags } from "@/common/feature_flags"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
+import { useSupportUrl } from "@/common/useSupportUrl"
 
 /**
  * The redesign's links, in place of "For Organizations": the same places as
@@ -208,7 +208,7 @@ const StyledHeartIcon = StyledSearchIcon.withComponent(RiHeartLine)
  */
 const SupportButton: FunctionComponent = () => (
   <DesktopOnly>
-    <HeaderIconLink href={SUPPORT} label="Support MIT Learn">
+    <HeaderIconLink href={useSupportUrl()} label="Support MIT Learn">
       <StyledHeartIcon aria-hidden />
     </HeaderIconLink>
   </DesktopOnly>

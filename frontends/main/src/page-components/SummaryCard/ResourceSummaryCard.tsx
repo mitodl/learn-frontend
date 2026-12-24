@@ -5,14 +5,16 @@ import { resourceCardActions } from "../ResourceCard/resourceCardActions"
 import { resourceDrawerPushUrl } from "../LearningResourceDrawer/resourceDrawerPushUrl"
 import { SignupPopover } from "../SignupPopover/SignupPopover"
 import { SummaryCard, SummaryCardSkeleton } from "./SummaryCard"
-import type { CardAction, SummaryCardLayout } from "./SummaryCard"
+import type { CardAction, SummaryCardLayout, Visual } from "./SummaryCard"
 import { learningResourceContent } from "./summaryCardAdapters"
 
 type ResourceSummaryCardProps = SummaryCardLayout & {
   resource?: LearningResource | null
   isLoading?: boolean
   /** Leave out what a card has no room or use for, such as the price. */
-  hide?: ("visual" | "price" | "details" | "actions")[]
+  hide?: ("visual" | "eyebrow" | "price" | "details" | "actions")[]
+  /** Shown in place of the resource's picture, such as its start date. */
+  visual?: Visual
   onCardClick?: () => void
   className?: string
 }
@@ -29,6 +31,7 @@ const ResourceSummaryCard: React.FC<ResourceSummaryCardProps> = ({
   resource,
   isLoading,
   hide = [],
+  visual,
   onCardClick,
   className,
   ...layout
@@ -69,7 +72,10 @@ const ResourceSummaryCard: React.FC<ResourceSummaryCardProps> = ({
       <SummaryCard
         {...content}
         {...layout}
-        visual={hide.includes("visual") ? undefined : content.visual}
+        visual={
+          hide.includes("visual") ? undefined : (visual ?? content.visual)
+        }
+        eyebrow={hide.includes("eyebrow") ? undefined : content.eyebrow}
         price={hide.includes("price") ? undefined : content.price}
         details={hide.includes("details") ? undefined : content.details}
         actions={hide.includes("actions") ? undefined : actions}

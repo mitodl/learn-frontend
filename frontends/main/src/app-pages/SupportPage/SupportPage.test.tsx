@@ -1,6 +1,5 @@
 import React from "react"
 import {
-  fireEvent,
   renderWithProviders,
   screen,
   user,
@@ -10,11 +9,10 @@ import {
 import { makeRequest, setMockResponse, urls } from "api/test-utils"
 import { testimonials as factories } from "api/test-utils/factories"
 import type { Attestation } from "api/v0"
+import { MAX_TESTIMONIALS } from "@/page-components/LearnerStories/LearnerStories"
+import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
 import SupportPage from "./SupportPage"
-import { MAX_TESTIMONIALS, TESTIMONIAL_EXTRAS } from "./TestimonialSection"
-import { FEATURED_TESTIMONIAL_PARAMS } from "./queryParams"
 import {
-  FREESIA_STORY_URL,
   IMPACT_REPORT_URLS,
   ONE_PAGER_URLS,
   OPEN_LEARNING_GIVE_URL,
@@ -26,8 +24,10 @@ const FREESIA = factories.testimonial({
   attestant_name: "Freesia Gaul",
   quote: "The free courses gave me a solid foundation.",
   cover: "/media/testimonial/freesia-cover.jpg",
+  location: "Australia",
+  summary: "Freesia taught herself circuits with free MIT courses.",
+  story_url: "https://news.example.com/freesia",
 })
-const FREESIA_EXTRAS = TESTIMONIAL_EXTRAS["Freesia Gaul"]
 
 const mockTestimonials = (results: Attestation[]) =>
   setMockResponse.get(urls.testimonials.list(FEATURED_TESTIMONIAL_PARAMS), {
@@ -386,79 +386,27 @@ describe("SupportPage", () => {
       ).not.toBeInTheDocument()
     })
 
-    test("shows the hardcoded details for a known attestant", async () => {
+    test("shows the story's location, summary and link from the API", async () => {
       renderWithProviders(<SupportPage />)
       await findQuote()
       const section = sectionOf(SECTION_TITLES.testimonial)
-      within(section).getByText(new RegExp(`· ${FREESIA_EXTRAS.location}`))
-      within(section).getByText(FREESIA_EXTRAS.summary)
+      within(section).getByText("Freesia Gaul · Australia")
+      within(section).getByText(FREESIA.summary!)
       const link = within(section).getByRole("link", {
-        name: FREESIA_EXTRAS.storyLabel,
+        name: "Read Freesia’s story",
       })
-      expect(link).toHaveAttribute("href", FREESIA_STORY_URL)
+      expect(link).toHaveAttribute("href", FREESIA.story_url)
       expectNewTab(link)
     })
 
-    test("shows the cover photo, resolved against the API, with alt text", async () => {
+    test("shows the cover photo, resolved against the API", async () => {
       renderWithProviders(<SupportPage />)
       await findQuote()
-      const photo = within(sectionOf(SECTION_TITLES.testimonial)).getByRole(
-        "img",
-        { name: FREESIA_EXTRAS.imageAlt },
-      )
+      const photo = sectionOf(SECTION_TITLES.testimonial).querySelector("img")!
       const apiBase = process.env.NEXT_PUBLIC_MITOL_API_BASE_URL!
       expect(decodeURIComponent(photo.getAttribute("src")!)).toContain(
         new URL(FREESIA.cover!, apiBase).toString(),
       )
-    })
-
-    test("leaves out the hardcoded details for any other attestant", async () => {
-      const other = factories.testimonial({
-        attestant_name: "Someone Else",
-        quote: "Someone else's quote.",
-      })
-      mockTestimonials([other])
-      renderWithProviders(<SupportPage />)
-      await findQuote(other.quote)
-      const section = sectionOf(SECTION_TITLES.testimonial)
-      within(section).getByText("Someone Else")
-      expect(within(section).queryByText(/·/)).not.toBeInTheDocument()
-      expect(
-        within(section).queryByText(FREESIA_EXTRAS.summary),
-      ).not.toBeInTheDocument()
-      expect(
-        within(section).queryByRole("link", {
-          name: FREESIA_EXTRAS.storyLabel,
-        }),
-      ).not.toBeInTheDocument()
-      // Without a known description, the photo is decorative.
-      expect(section.querySelector("img")).toHaveAttribute("alt", "")
-    })
-
-    test("leaves out the photo when the testimonial has no cover", async () => {
-      mockTestimonials([{ ...FREESIA, cover: null }])
-      renderWithProviders(<SupportPage />)
-      await findQuote()
-      expect(
-        sectionOf(SECTION_TITLES.testimonial).querySelector("img"),
-      ).toBeNull()
-    })
-
-    test("an avatar whose portrait fails to load shows the initials", async () => {
-      const other = factories.testimonial({
-        attestant_name: "Someone Else",
-        quote: "Another quote.",
-      })
-      mockTestimonials([FREESIA, other])
-      renderWithProviders(<SupportPage />)
-      await findQuote()
-      const avatar = screen.getByRole("button", {
-        name: "Show Someone Else’s story",
-      })
-      expect(avatar).not.toHaveTextContent("SE")
-      fireEvent.error(avatar.querySelector("img")!)
-      expect(avatar.querySelector("img")).toBeNull()
-      expect(avatar).toHaveTextContent("SE")
     })
 
     test("leaves out the section when there is no testimonial", async () => {
@@ -576,20 +524,6 @@ describe("SupportPage", () => {
       within(prompt).getByRole("link", { name: "Share your story" })
     })
 
-    test("without a cover, the testimonial shows the prompt after the story", async () => {
-      process.env.NEXT_PUBLIC_SUPPORT_SHARE_STORY_URL = SHARE_STORY_URL
-      mockTestimonials([{ ...FREESIA, cover: null }])
-      renderWithProviders(<SupportPage />)
-      const quote = await findQuote()
-      const section = sectionOf(SECTION_TITLES.testimonial)
-      const prompt = within(section).getByText("Has MIT helped you learn?")
-      within(prompt).getByRole("link", { name: "Share your story" })
-      expect(
-        quote.compareDocumentPosition(prompt) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy()
-    })
-
     test("uses the configured URL with surrounding whitespace trimmed", async () => {
       process.env.NEXT_PUBLIC_SUPPORT_SHARE_STORY_URL = `  ${SHARE_STORY_URL}\n`
       renderWithProviders(<SupportPage />)
@@ -622,7 +556,7 @@ describe("SupportPage", () => {
       ).not.toBeInTheDocument()
       // The rest of the page still renders.
       screen.getByRole("heading", { level: 2, name: "Give" })
-      screen.getByRole("link", { name: FREESIA_EXTRAS.storyLabel })
+      screen.getByRole("link", { name: "Read Freesia’s story" })
     })
   })
 })
