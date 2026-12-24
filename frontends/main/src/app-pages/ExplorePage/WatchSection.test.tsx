@@ -51,7 +51,7 @@ describe("WatchSection", () => {
 
   test("shows four placeholder cards while loading", () => {
     mockUseExploreResources.mockReturnValue(
-      exploreResources({ videosLoading: true }),
+      exploreResources({ watchLoading: true }),
     )
     renderWithProviders(<WatchSection />)
 
