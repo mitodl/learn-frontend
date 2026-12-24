@@ -102,7 +102,7 @@ describe("ListenSection", () => {
 
   test("shows placeholders while loading", () => {
     mockUseExploreResources.mockReturnValue(
-      exploreResources({ episodesLoading: true }),
+      exploreResources({ listenLoading: true }),
     )
     renderWithProviders(<ListenSection />)
 
