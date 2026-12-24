@@ -1,5 +1,5 @@
 import React from "react"
-import { screen } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import user from "@testing-library/user-event"
 import { SimpleSelect, SimpleSelectField } from "./SimpleSelect"
 import type { SimpleSelectProps } from "./SimpleSelect"
@@ -76,4 +76,53 @@ test.each([
     }),
     expect.anything(),
   )
+})
+
+describe("SimpleSelectField autofill", () => {
+  const setupAutofill = () => {
+    const onChange = jest.fn()
+    renderWithTheme(
+      <SimpleSelectField
+        options={OPTIONS}
+        value="option1"
+        onChange={onChange}
+        name="select-example"
+        label="Select Example"
+        autoComplete="country"
+      />,
+    )
+    return onChange
+  }
+
+  test("reports an autofilled option through onChange", () => {
+    const onChange = setupAutofill()
+    // fireEvent, not user-event: a browser fill is not a user action, and
+    // the hidden select is out of a user's reach.
+    fireEvent.change(
+      document.querySelector('select[autocomplete="country"]')!,
+      { target: { value: "option2" } },
+    )
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: { value: "option2", name: "select-example" },
+      }),
+      null,
+    )
+  })
+
+  // Laid out against a more distant ancestor, the absolutely positioned
+  // select can sit past that ancestor's edge and give it a scrollbar.
+  test("positions the autofill select against the field's root", () => {
+    setupAutofill()
+    const root = screen.getByText("Select Example").parentElement
+    expect(root).toHaveStyle({ position: "relative" })
+    expect(root).toContainElement(
+      document.querySelector<HTMLElement>('select[autocomplete="country"]'),
+    )
+  })
+
+  test("adds no control for assistive technology", () => {
+    setupAutofill()
+    expect(screen.getAllByRole("combobox")).toHaveLength(1)
+  })
 })
