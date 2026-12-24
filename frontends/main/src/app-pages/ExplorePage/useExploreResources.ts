@@ -1,5 +1,8 @@
+import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { ResourceTypeEnum } from "api"
 import type { LearningResource } from "api"
+import { featuredListsQueries } from "api/hooks/featuredLists"
 import {
   learningResourceQueries,
   podcastEpisodeQueries,
@@ -14,19 +17,97 @@ import {
   VIDEOS_PARAMS,
   VIDEO_SLICES,
 } from "./queryParams"
+import {
+  EXPLORE_LISTS_PARAMS,
+  EXPLORE_SLUGS,
+  MAX_ITEMS_PER_SLOT,
+  exploreResourceIds,
+  exploreResourcesQuery,
+} from "./featuredLists"
 
 type Slice = readonly [start: number, end: number]
 
-const take = <T extends LearningResource>(
+const take = <T>(items: T[] | undefined, [start, end]: Slice): T[] =>
+  items?.slice(start, end) ?? []
+
+const size = ([start, end]: Slice) => end - start
+
+const ofType = (items: LearningResource[], type: ResourceTypeEnum) =>
+  items.filter((item) => item.resource_type === type)
+
+/** The items another section doesn't already show. */
+const notShown = <T extends { id: number }>(
   items: T[] | undefined,
-  [start, end]: Slice,
-): T[] => items?.slice(start, end) ?? []
+  shown: (T | undefined)[],
+): T[] => {
+  const ids = new Set(shown.map((item) => item?.id))
+  return items?.filter((item) => !ids.has(item.id)) ?? []
+}
 
 /**
- * The page's videos, podcast episodes and readings, each section's share
- * already sliced off. The route prefetches all three queries.
+ * The items of each Explore slot, in the slot's order: the resources of the
+ * learning path an editor chose for it.
+ */
+const useCuratedItems = () => {
+  /**
+   * Curation is optional: a failed request leaves its sections on the newest
+   * resources, so it doesn't go to the error boundary, as a 400, 401 or 403
+   * otherwise would.
+   */
+  const lists = useQuery({
+    ...featuredListsQueries.list(EXPLORE_LISTS_PARAMS),
+    throwOnError: false,
+  })
+  const ids = useMemo(
+    () => exploreResourceIds(lists.data?.results ?? []),
+    [lists.data],
+  )
+  const resources = useQuery({
+    ...exploreResourcesQuery(ids),
+    enabled: ids.length > 0,
+    throwOnError: false,
+  })
+  const items = useMemo(() => {
+    const byId = new Map(
+      resources.data?.results.map((resource) => [resource.id, resource]),
+    )
+    const slot = (slug: string): LearningResource[] =>
+      (
+        lists.data?.results.find((list) => list.slug === slug)?.resource_ids ??
+        []
+      )
+        .slice(0, MAX_ITEMS_PER_SLOT)
+        .map((id) => byId.get(id))
+        .filter((resource) => resource !== undefined)
+    return {
+      featured: slot(EXPLORE_SLUGS.featured),
+      watch: slot(EXPLORE_SLUGS.watch),
+      listen: slot(EXPLORE_SLUGS.listen),
+      read: slot(EXPLORE_SLUGS.read),
+    }
+  }, [lists.data, resources.data])
+  return {
+    ...items,
+    // A failed request counts as an empty slot, so its section falls back.
+    isLoading: lists.isLoading || (ids.length > 0 && resources.isLoading),
+  }
+}
+
+/**
+ * The page's resources, each section's share already picked out.
+ *
+ * Featured, Watch, Listen and Read show their slot's items, keeping only the
+ * types each place shows. Where a slot has nothing to show, because it has no
+ * path or no item of the right type, the place shows the newest resources
+ * instead: the newest that no other section shows, so nothing appears twice.
+ * With every slot empty, that is each section's slice in queryParams.
+ * Featured falls back part by part: its video, its reading and its episodes.
+ *
+ * Each section's loading flag covers its slot until the slot is known not to
+ * be filled, so a curated section never flashes its fallback.
  */
 const useExploreResources = () => {
+  const curated = useCuratedItems()
   const videos = useQuery(videoQueries.list(VIDEOS_PARAMS))
   const episodes = useQuery(podcastEpisodeQueries.list(PODCAST_EPISODES_PARAMS))
   const documents = useQuery(learningResourceQueries.list(DOCUMENTS_PARAMS))
@@ -36,24 +117,71 @@ const useExploreResources = () => {
   )
   const e = episodes.data?.results
   const d = documents.data?.results
+
+  // What each curated section shows, which Featured's fallbacks skip.
+  const featuredVideo = ofType(curated.featured, ResourceTypeEnum.Video)[0]
+  const featuredReading = ofType(curated.featured, ResourceTypeEnum.Document)[0]
+  const featuredEpisodes = take(
+    ofType(curated.featured, ResourceTypeEnum.PodcastEpisode),
+    [0, size(EPISODE_SLICES.featured)],
+  )
+  const watchVideos = take(ofType(curated.watch, ResourceTypeEnum.Video), [
+    0,
+    size(VIDEO_SLICES.watch),
+  ])
+  const listenCount =
+    size(EPISODE_SLICES.listenFeature) + size(EPISODE_SLICES.more)
+  const listenEpisodes = take(
+    ofType(curated.listen, ResourceTypeEnum.PodcastEpisode),
+    [0, listenCount],
+  )
+  const readTop = size(DOCUMENT_SLICES.readTop)
+  const readCount = readTop + size(DOCUMENT_SLICES.readBottom)
+  const readDocuments = take(ofType(curated.read, ResourceTypeEnum.Document), [
+    0,
+    readCount,
+  ])
+
+  // Featured's fallbacks skip what curated sections show; the sections' fallbacks
+  // skip what Featured shows.
+  const shownVideo =
+    featuredVideo ??
+    take(notShown(v, watchVideos), [0, size(VIDEO_SLICES.featured)])[0]
+  const shownReading =
+    featuredReading ??
+    take(notShown(d, readDocuments), [0, size(DOCUMENT_SLICES.featured)])[0]
+  const shownEpisodes = featuredEpisodes.length
+    ? featuredEpisodes
+    : take(notShown(e, listenEpisodes), [0, size(EPISODE_SLICES.featured)])
+  const watch = watchVideos.length
+    ? watchVideos
+    : take(notShown(v, [shownVideo]), [0, size(VIDEO_SLICES.watch)])
+  const listen = listenEpisodes.length
+    ? listenEpisodes
+    : take(notShown(e, shownEpisodes), [0, listenCount])
+  const read = readDocuments.length
+    ? readDocuments
+    : take(notShown(d, [shownReading]), [0, readCount])
+
+  /** Loading until the slot is in, then until its fallback is, if it needs one. */
+  const loading = (hasCurated: boolean, fallbackLoading: boolean) =>
+    curated.isLoading || (!hasCurated && fallbackLoading)
+
   return {
-    videosLoading: videos.isLoading,
-    episodesLoading: episodes.isLoading,
-    documentsLoading: documents.isLoading,
     featured: {
-      video: take(v, VIDEO_SLICES.featured)[0],
-      reading: take(d, DOCUMENT_SLICES.featured)[0],
-      episodes: take(e, EPISODE_SLICES.featured),
+      video: shownVideo,
+      reading: shownReading,
+      episodes: shownEpisodes,
+      videoLoading: loading(!!featuredVideo, videos.isLoading),
+      readingLoading: loading(!!featuredReading, documents.isLoading),
+      episodesLoading: loading(featuredEpisodes.length > 0, episodes.isLoading),
     },
-    watch: take(v, VIDEO_SLICES.watch),
-    listen: {
-      feature: take(e, EPISODE_SLICES.listenFeature)[0],
-      more: take(e, EPISODE_SLICES.more),
-    },
-    read: {
-      top: take(d, DOCUMENT_SLICES.readTop),
-      bottom: take(d, DOCUMENT_SLICES.readBottom),
-    },
+    watch,
+    watchLoading: loading(watchVideos.length > 0, videos.isLoading),
+    listen: { feature: listen[0], more: listen.slice(1) },
+    listenLoading: loading(listenEpisodes.length > 0, episodes.isLoading),
+    read: { top: read.slice(0, readTop), bottom: read.slice(readTop) },
+    readLoading: loading(readDocuments.length > 0, documents.isLoading),
   }
 }
 

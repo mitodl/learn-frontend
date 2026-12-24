@@ -1,0 +1,304 @@
+import React from "react"
+import { QueryClientProvider } from "@tanstack/react-query"
+import type { FeaturedList, LearningResource } from "api"
+import { factories, makeRequest, setMockResponse, urls } from "api/test-utils"
+import { renderHook, waitFor } from "@/test-utils"
+import { makeBrowserQueryClient } from "@/app/getQueryClient"
+import { VIDEO_SHORT_CATEGORY } from "@/common/constants"
+import {
+  EXPLORE_LISTS_PARAMS,
+  EXPLORE_SLUGS,
+  exploreResourceIds,
+} from "./featuredLists"
+import {
+  DOCUMENTS_PARAMS,
+  PODCAST_EPISODES_PARAMS,
+  VIDEOS_PARAMS,
+} from "./queryParams"
+import useExploreResources from "./useExploreResources"
+
+const lr = factories.learningResources
+
+const page = <T,>(results: T[]) => ({
+  count: results.length,
+  next: null,
+  previous: null,
+  results,
+})
+
+const featuredList = (slug: string, resourceIds: number[]): FeaturedList => ({
+  slug,
+  resource_list_id: 100,
+  title: `Featured ${slug}`,
+  description: "",
+  resource_ids: resourceIds,
+})
+
+/** The newest resources of each type, which sections fall back to. */
+const makeNewest = () => ({
+  videos: Array.from({ length: 6 }, () => lr.video()),
+  episodes: Array.from({ length: 9 }, () => lr.podcastEpisode()),
+  documents: Array.from({ length: 8 }, () => lr.documentResource()),
+})
+
+type Slots = Partial<Record<keyof typeof EXPLORE_SLUGS, LearningResource[]>>
+
+const setupApis = ({
+  slots = {} as Slots,
+  newest = makeNewest(),
+  /** A failed featured lists request's status. */
+  listsFail = undefined as number | undefined,
+} = {}) => {
+  const lists = Object.entries(slots).map(([key, items]) =>
+    featuredList(
+      EXPLORE_SLUGS[key as keyof typeof EXPLORE_SLUGS],
+      items.map((item) => item.id),
+    ),
+  )
+  if (listsFail) {
+    setMockResponse.get(urls.featuredLists.list(EXPLORE_LISTS_PARAMS), null, {
+      code: listsFail,
+    })
+  } else {
+    setMockResponse.get(
+      urls.featuredLists.list(EXPLORE_LISTS_PARAMS),
+      page(lists),
+    )
+  }
+  const ids = exploreResourceIds(lists)
+  if (ids.length) {
+    const byId = new Map(
+      Object.values(slots)
+        .flat()
+        .map((item) => [item.id, item]),
+    )
+    // Reversed: the sections keep each path's order, not the response's.
+    setMockResponse.get(
+      urls.learningResources.list({ resource_id: ids, limit: ids.length }),
+      page([...byId.values()].reverse()),
+    )
+  }
+  setMockResponse.get(urls.videos.list(VIDEOS_PARAMS), page(newest.videos))
+  setMockResponse.get(
+    urls.podcastEpisodes.list(PODCAST_EPISODES_PARAMS),
+    page(newest.episodes),
+  )
+  setMockResponse.get(
+    urls.learningResources.list(DOCUMENTS_PARAMS),
+    page(newest.documents),
+  )
+  return newest
+}
+
+const loadExploreResources = async () => {
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={makeBrowserQueryClient({ maxRetries: 0 })}>
+      {children}
+    </QueryClientProvider>
+  )
+  const { result } = renderHook(() => useExploreResources(), { wrapper })
+  await waitFor(() => {
+    const { featured, watchLoading, listenLoading, readLoading } =
+      result.current
+    expect([
+      featured.videoLoading,
+      featured.readingLoading,
+      featured.episodesLoading,
+      watchLoading,
+      listenLoading,
+      readLoading,
+    ]).toEqual([false, false, false, false, false, false])
+  })
+  return result.current
+}
+
+describe("useExploreResources", () => {
+  test("shows the newest resources when no slot is filled", async () => {
+    const newest = setupApis()
+    const { videos, episodes, documents } = newest
+
+    const resources = await loadExploreResources()
+
+    expect(resources.featured.video).toEqual(videos[0])
+    expect(resources.featured.reading).toEqual(documents[0])
+    expect(resources.featured.episodes).toEqual(episodes.slice(0, 3))
+    expect(resources.watch).toEqual(videos.slice(1, 5))
+    expect(resources.listen.feature).toEqual(episodes[3])
+    expect(resources.listen.more).toEqual(episodes.slice(4, 9))
+    expect(resources.read.top).toEqual(documents.slice(1, 4))
+    expect(resources.read.bottom).toEqual(documents.slice(4, 8))
+    // No slot has items, so their resources aren't requested.
+    expect(makeRequest).not.toHaveBeenCalledWith(
+      expect.objectContaining({ url: expect.stringContaining("resource_id=") }),
+    )
+  })
+
+  test("Featured shows its slot's first video, first document and first three episodes", async () => {
+    const episodes = Array.from({ length: 4 }, () => lr.podcastEpisode())
+    const video = lr.video()
+    const reading = lr.documentResource()
+    setupApis({
+      slots: {
+        featured: [episodes[0], reading, video, episodes[1], lr.video()]
+          .concat(episodes.slice(2))
+          .concat([lr.documentResource()]),
+      },
+    })
+
+    const { featured } = await loadExploreResources()
+
+    expect(featured.video).toEqual(video)
+    expect(featured.reading).toEqual(reading)
+    expect(featured.episodes).toEqual(episodes.slice(0, 3))
+  })
+
+  test("Watch starts at the newest video and leaves out a curated featured video", async () => {
+    const newest = makeNewest()
+    const curated = newest.videos[2]
+    setupApis({ slots: { featured: [curated] }, newest })
+
+    const { featured, watch } = await loadExploreResources()
+
+    expect(featured.video).toEqual(curated)
+    expect(watch).toEqual(
+      newest.videos.filter((video) => video !== curated).slice(0, 4),
+    )
+  })
+
+  test("Watch shows its slot's first four videos in path order, leaving out other types", async () => {
+    const videos = Array.from({ length: 5 }, () => lr.video())
+    setupApis({
+      slots: { watch: [videos[0], lr.podcastEpisode(), ...videos.slice(1)] },
+    })
+
+    const { watch } = await loadExploreResources()
+
+    expect(watch).toEqual(videos.slice(0, 4))
+  })
+
+  test("Featured's newest video skips the videos a curated Watch shows", async () => {
+    const newest = makeNewest()
+    setupApis({
+      slots: { watch: [newest.videos[1], newest.videos[0]] },
+      newest,
+    })
+
+    const { featured, watch } = await loadExploreResources()
+
+    expect(watch).toEqual([newest.videos[1], newest.videos[0]])
+    expect(featured.video).toEqual(newest.videos[2])
+  })
+
+  test("Featured falls back part by part", async () => {
+    const episodes = Array.from({ length: 3 }, () => lr.podcastEpisode())
+    const newest = setupApis({ slots: { featured: episodes } })
+
+    const { featured, watch } = await loadExploreResources()
+
+    expect(featured.episodes).toEqual(episodes)
+    expect(featured.video).toEqual(newest.videos[0])
+    expect(featured.reading).toEqual(newest.documents[0])
+    expect(watch).toEqual(newest.videos.slice(1, 5))
+  })
+
+  test("Listen shows its slot's episodes in path order, leaving out other types", async () => {
+    const episodes = Array.from({ length: 7 }, () => lr.podcastEpisode())
+    setupApis({
+      slots: { listen: [episodes[0], lr.video(), ...episodes.slice(1)] },
+    })
+
+    const { listen } = await loadExploreResources()
+
+    expect(listen.feature).toEqual(episodes[0])
+    expect(listen.more).toEqual(episodes.slice(1, 6))
+  })
+
+  test("Read shows its slot's documents, three then four, leaving out other types", async () => {
+    const documents = Array.from({ length: 8 }, () => lr.documentResource())
+    setupApis({
+      slots: { read: [lr.podcastEpisode(), ...documents] },
+    })
+
+    const { read } = await loadExploreResources()
+
+    expect(read.top).toEqual(documents.slice(0, 3))
+    expect(read.bottom).toEqual(documents.slice(3, 7))
+  })
+
+  test("a slot with nothing of the type its section shows falls back", async () => {
+    const newest = setupApis({
+      slots: { listen: [lr.video()], read: [lr.podcastEpisode()] },
+    })
+
+    const { listen, read } = await loadExploreResources()
+
+    expect(listen.feature).toEqual(newest.episodes[3])
+    expect(listen.more).toEqual(newest.episodes.slice(4, 9))
+    expect(read.top).toEqual(newest.documents.slice(1, 4))
+  })
+
+  test("leaves video shorts out of Featured and Watch", async () => {
+    const newest = makeNewest()
+    const short = () => lr.video({ resource_category: VIDEO_SHORT_CATEGORY })
+    newest.videos = [short(), ...newest.videos.slice(0, 3), short()].concat(
+      newest.videos.slice(3),
+    )
+    setupApis({ newest })
+
+    const { featured, watch } = await loadExploreResources()
+
+    const lectures = newest.videos.filter(
+      (video) => video.resource_category !== VIDEO_SHORT_CATEGORY,
+    )
+    expect(featured.video).toEqual(lectures[0])
+    expect(watch).toEqual(lectures.slice(1, 5))
+  })
+
+  test.each([500, 403])(
+    "falls back to the newest resources when the slots request fails with %i",
+    async (status) => {
+      const newest = setupApis({ listsFail: status })
+
+      const { featured, listen, read } = await loadExploreResources()
+
+      expect(featured.video).toEqual(newest.videos[0])
+      expect(listen.feature).toEqual(newest.episodes[3])
+      expect(read.top).toEqual(newest.documents.slice(1, 4))
+    },
+  )
+
+  test("Listen's newest episodes skip the episodes a curated Featured shows", async () => {
+    const newest = makeNewest()
+    const curated = [newest.episodes[0], newest.episodes[2], newest.episodes[4]]
+    setupApis({ slots: { featured: curated }, newest })
+
+    const { featured, listen } = await loadExploreResources()
+
+    expect(featured.episodes).toEqual(curated)
+    const rest = newest.episodes.filter((episode) => !curated.includes(episode))
+    expect(listen.feature).toEqual(rest[0])
+    expect(listen.more).toEqual(rest.slice(1, 6))
+  })
+
+  test("Featured's newest reading skips the documents a curated Read shows", async () => {
+    const newest = makeNewest()
+    const curated = [newest.documents[0], newest.documents[1]]
+    setupApis({ slots: { read: curated }, newest })
+
+    const { featured, read } = await loadExploreResources()
+
+    expect(read.top).toEqual(curated)
+    expect(featured.reading).toEqual(newest.documents[2])
+  })
+
+  test("Featured's newest episodes skip the episodes a curated Listen shows", async () => {
+    const newest = makeNewest()
+    const curated = [newest.episodes[1], newest.episodes[0]]
+    setupApis({ slots: { listen: curated }, newest })
+
+    const { featured, listen } = await loadExploreResources()
+
+    expect(listen.feature).toEqual(curated[0])
+    expect(featured.episodes).toEqual(newest.episodes.slice(2, 5))
+  })
+})
