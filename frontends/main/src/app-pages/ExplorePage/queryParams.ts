@@ -20,9 +20,16 @@ import type {
 export const VIDEO_SLICES = { featured: [0, 1], watch: [1, 5] } as const
 
 /**
+ * The most shorts Watch's shorts player lists: its playing short and the
+ * thumbnails it pages through, five at a time.
+ */
+export const SHORTS_COUNT = 10
+
+/**
  * More than the five shown: the newest videos are mostly shorts, which the
  * page leaves out (the home page shows them on their own), and the API can't
- * filter them by category.
+ * filter them by category. The shorts among them are the shorts player's
+ * fallback.
  */
 export const VIDEOS_PARAMS: VideosApiVideosListRequest = {
   limit: 20,

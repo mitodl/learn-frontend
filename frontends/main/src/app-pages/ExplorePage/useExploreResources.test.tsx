@@ -102,6 +102,7 @@ type Resources = ReturnType<typeof useExploreResources>
 const loadingFlags = ({
   featured,
   watchLoading,
+  shortsLoading,
   listenLoading,
   readLoading,
 }: Resources) => [
@@ -109,6 +110,7 @@ const loadingFlags = ({
   featured.readingLoading,
   featured.episodesLoading,
   watchLoading,
+  shortsLoading,
   listenLoading,
   readLoading,
 ]
@@ -127,7 +129,7 @@ const loadExploreResources = async (
 ) => {
   const { result } = renderExploreResources(client)
   await waitFor(() => {
-    expect(loadingFlags(result.current)).toEqual(Array(6).fill(false))
+    expect(loadingFlags(result.current)).toEqual(Array(7).fill(false))
   })
   return result.current
 }
@@ -269,13 +271,54 @@ describe("useExploreResources", () => {
     )
     setupApis({ newest })
 
-    const { featured, watch } = await loadExploreResources()
+    const { featured, watch, shorts } = await loadExploreResources()
 
     const lectures = newest.videos.filter(
       (video) => video.resource_category !== VIDEO_SHORT_CATEGORY,
     )
     expect(featured.video).toEqual(lectures[0])
     expect(watch).toEqual(lectures.slice(1, 5))
+    // With the Watch slot empty, the newest shorts go to the shorts player.
+    expect(shorts).toEqual([newest.videos[0], newest.videos[4]])
+  })
+
+  test("Watch's slot sends its shorts to the shorts player and its other videos to the cards, each in path order", async () => {
+    const short = () => lr.video({ resource_category: VIDEO_SHORT_CATEGORY })
+    const lectures = Array.from({ length: 4 }, () => lr.video())
+    const shortsInPath = [short(), short(), short()]
+    const newest = makeNewest()
+    newest.videos = [short(), ...newest.videos]
+    setupApis({
+      slots: {
+        watch: [
+          shortsInPath[0],
+          lectures[0],
+          shortsInPath[1],
+          ...lectures.slice(1),
+          shortsInPath[2],
+        ],
+      },
+      newest,
+    })
+
+    const { watch, shorts } = await loadExploreResources()
+
+    expect(watch).toEqual(lectures)
+    expect(shorts).toEqual(shortsInPath)
+  })
+
+  test("the shorts player falls back to the newest shorts when Watch's slot has none", async () => {
+    const short = () => lr.video({ resource_category: VIDEO_SHORT_CATEGORY })
+    const lectures = Array.from({ length: 4 }, () => lr.video())
+    const newest = makeNewest()
+    const newestShorts = [short(), short()]
+    newest.videos = [newestShorts[0], ...newest.videos, newestShorts[1]]
+    setupApis({ slots: { watch: lectures }, newest })
+
+    const { watch, shorts } = await loadExploreResources()
+
+    expect(watch).toEqual(lectures)
+    expect(shorts).toEqual(newestShorts)
   })
 
   test("leaves curated video shorts out of Featured and Watch", async () => {
@@ -345,11 +388,11 @@ describe("useExploreResources", () => {
         client.getQueryState(videoQueries.list(VIDEOS_PARAMS).queryKey)?.status,
       ).toBe("success")
     })
-    expect(loadingFlags(result.current)).toEqual(Array(6).fill(true))
+    expect(loadingFlags(result.current)).toEqual(Array(7).fill(true))
 
     resolveLists(page([featuredList(EXPLORE_SLUGS.featured, [video.id])]))
     await waitFor(() => {
-      expect(loadingFlags(result.current)).toEqual(Array(6).fill(false))
+      expect(loadingFlags(result.current)).toEqual(Array(7).fill(false))
     })
     expect(result.current.featured.video).toEqual(video)
   })

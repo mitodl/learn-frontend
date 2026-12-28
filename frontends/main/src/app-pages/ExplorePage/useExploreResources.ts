@@ -14,6 +14,7 @@ import {
   DOCUMENT_SLICES,
   EPISODE_SLICES,
   PODCAST_EPISODES_PARAMS,
+  SHORTS_COUNT,
   VIDEOS_PARAMS,
   VIDEO_SLICES,
 } from "./queryParams"
@@ -35,7 +36,7 @@ const size = ([start, end]: Slice) => end - start
 const ofType = (items: LearningResource[], type: ResourceTypeEnum) =>
   items.filter((item) => item.resource_type === type)
 
-/** A vertical video short, which no video card shows. */
+/** A vertical video short, shown in Watch's shorts player, not as a card. */
 const isShort = (item: LearningResource): item is VideoResource =>
   item.resource_type === ResourceTypeEnum.Video &&
   item.resource_category === VIDEO_SHORT_CATEGORY
@@ -114,6 +115,8 @@ const useCuratedItems = () => {
  * instead: the newest that no other section shows, so nothing appears twice.
  * No video card shows a short, curated or not. With every slot empty, that is each section's slice in queryParams.
  * Featured falls back part by part: its video, its reading and its episodes.
+ * Watch's slot feeds both of its parts: its regular videos fill the cards and
+ * its shorts fill the shorts player, each falling back on its own.
  *
  * Each section's loading flag covers its slot until the slot is known not to
  * be filled, so a curated section never flashes its fallback.
@@ -124,6 +127,8 @@ const useExploreResources = () => {
   const episodes = useQuery(podcastEpisodeQueries.list(PODCAST_EPISODES_PARAMS))
   const documents = useQuery(learningResourceQueries.list(DOCUMENTS_PARAMS))
   const v = videos.data && lectures(videos.data.results)
+  // Shorts have the shorts player.
+  const s = videos.data?.results.filter(isShort)
   const e = episodes.data?.results
   const d = documents.data?.results
 
@@ -138,6 +143,7 @@ const useExploreResources = () => {
     0,
     size(VIDEO_SLICES.watch),
   ])
+  const watchShorts = take(curated.watch.filter(isShort), [0, SHORTS_COUNT])
   const listenCount =
     size(EPISODE_SLICES.listenFeature) + size(EPISODE_SLICES.more)
   const listenEpisodes = take(
@@ -165,6 +171,7 @@ const useExploreResources = () => {
   const watch = watchVideos.length
     ? watchVideos
     : take(notShown(v, [shownVideo]), [0, size(VIDEO_SLICES.watch)])
+  const shorts = watchShorts.length ? watchShorts : take(s, [0, SHORTS_COUNT])
   const listen = listenEpisodes.length
     ? listenEpisodes
     : take(notShown(e, shownEpisodes), [0, listenCount])
@@ -187,6 +194,8 @@ const useExploreResources = () => {
     },
     watch,
     watchLoading: loading(watchVideos.length > 0, videos.isLoading),
+    shorts,
+    shortsLoading: loading(watchShorts.length > 0, videos.isLoading),
     listen: {
       feature: listen[0],
       more: listen.slice(1),

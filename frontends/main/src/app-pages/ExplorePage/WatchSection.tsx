@@ -6,6 +6,7 @@ import { SEARCH_VIDEOS } from "@/common/urls"
 import { ResourceSummaryCard } from "@/page-components/SummaryCard/ResourceSummaryCard"
 import SectionHeader from "./SectionHeader"
 import useExploreResources from "./useExploreResources"
+import ShortsPlayer from "./ShortsPlayer"
 import { VIDEO_SLICES } from "./queryParams"
 
 const Section = styled.section(({ theme }) => ({
@@ -36,10 +37,15 @@ const Cards = styled.ul(({ theme }) => ({
 
 const WATCH_COUNT = VIDEO_SLICES.watch[1] - VIDEO_SLICES.watch[0]
 
-/** "Watch": four videos after the featured one. */
+/**
+ * "Watch": four videos after the featured one, then the shorts player. The
+ * section hides only when it has neither.
+ */
 const WatchSection: React.FC = () => {
-  const { watch, watchLoading } = useExploreResources()
-  if (!watchLoading && watch.length === 0) return null
+  const { watch, watchLoading, shorts, shortsLoading } = useExploreResources()
+  const hasCards = watchLoading || watch.length > 0
+  const hasShorts = shortsLoading || shorts.length > 0
+  if (!hasCards && !hasShorts) return null
   return (
     <Section aria-labelledby="explore-watch-title">
       <Container>
@@ -49,21 +55,24 @@ const WatchSection: React.FC = () => {
           subtitle="Lectures, demonstrations, and short videos from MIT."
           cta={{ label: "Browse videos", href: SEARCH_VIDEOS }}
         />
-        <Cards>
-          {(watchLoading ? Array(WATCH_COUNT).fill(null) : watch).map(
-            (resource, i) => (
-              <li key={resource?.id ?? i}>
-                <ResourceSummaryCard
-                  resource={resource}
-                  isLoading={watchLoading}
-                  layout="medium"
-                  headingLevel={3}
-                  hide={["price", "details"]}
-                />
-              </li>
-            ),
-          )}
-        </Cards>
+        {hasCards && (
+          <Cards>
+            {(watchLoading ? Array(WATCH_COUNT).fill(null) : watch).map(
+              (resource, i) => (
+                <li key={resource?.id ?? i}>
+                  <ResourceSummaryCard
+                    resource={resource}
+                    isLoading={watchLoading}
+                    layout="medium"
+                    headingLevel={3}
+                    hide={["price", "details"]}
+                  />
+                </li>
+              ),
+            )}
+          </Cards>
+        )}
+        <ShortsPlayer shorts={shorts} isLoading={shortsLoading} />
       </Container>
     </Section>
   )

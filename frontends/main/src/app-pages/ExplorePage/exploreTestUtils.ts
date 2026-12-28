@@ -38,6 +38,8 @@ const exploreResources = ({
     },
     watch: [],
     watchLoading: false,
+    shorts: [],
+    shortsLoading: false,
     listen: { feature: undefined, more: [], picked: false, ...listen },
     listenLoading: false,
     read: { top: [], bottom: [] },

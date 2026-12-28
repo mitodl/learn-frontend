@@ -1,0 +1,347 @@
+"use client"
+
+import React, { useMemo, useState } from "react"
+import { Skeleton, styled } from "ol-components"
+import { ActionButton } from "@mitodl/smoot-design"
+import { RiArrowLeftLine, RiArrowRightLine } from "@remixicon/react"
+import { formatDurationClockTime } from "ol-utilities"
+import type { VideoResource } from "api"
+import VideoJsPlayer from "@/page-components/VideoPlayer/VideoJsPlayer"
+import { stripHtmlToPlainText } from "@/common/stripHtmlToPlainText"
+import { ShortImage } from "@/app-pages/VideoPlaylistCollectionPage/ShortsGrid"
+
+/** Thumbnails shown at a time; the arrows page through the rest. */
+export const SHORTS_PER_PAGE = 5
+
+const Layout = styled.div(({ theme }) => ({
+  display: "flex",
+  gap: "56px",
+  marginTop: "80px",
+  [theme.breakpoints.down("lg")]: {
+    gap: "32px",
+  },
+  [theme.breakpoints.down("md")]: {
+    flexDirection: "column",
+    marginTop: "48px",
+  },
+}))
+
+/** The 9:16 player, 400px wide on desktop. */
+const Stage = styled.div(({ theme }) => ({
+  position: "relative",
+  flexShrink: 0,
+  width: "400px",
+  aspectRatio: "9 / 16",
+  overflow: "hidden",
+  borderRadius: "16px",
+  backgroundColor: theme.custom.colors.black,
+  "& .vjs-tech": { objectFit: "cover" },
+  // The design's play button: a translucent 48px circle in the middle.
+  "& .vjs-big-play-button": {
+    width: "48px",
+    height: "48px",
+    top: "50%",
+    left: "50%",
+    margin: 0,
+    transform: "translate(-50%, -50%)",
+    border: "none",
+    borderRadius: "50%",
+    backgroundColor: "rgba(255, 255, 255, 0.4)",
+    lineHeight: "48px",
+    fontSize: "24px",
+  },
+  "&:hover .vjs-big-play-button, & .vjs-big-play-button:focus-visible": {
+    backgroundColor: "rgba(255, 255, 255, 0.6)",
+  },
+  [theme.breakpoints.down("lg")]: {
+    width: "320px",
+  },
+  [theme.breakpoints.down("md")]: {
+    width: "100%",
+    maxWidth: "400px",
+    alignSelf: "center",
+  },
+}))
+
+const Counter = styled.span(({ theme }) => ({
+  ...theme.typography.subtitle3,
+  position: "absolute",
+  top: "16px",
+  right: "16px",
+  zIndex: 1,
+  padding: "2px 8px",
+  borderRadius: "100px",
+  backgroundColor: "rgba(0, 0, 0, 0.6)",
+  color: theme.custom.colors.white,
+  pointerEvents: "none",
+}))
+
+const Side = styled.div({
+  flex: "1 1 0",
+  minWidth: 0,
+  display: "flex",
+  flexDirection: "column",
+  justifyContent: "space-between",
+  gap: "24px",
+})
+
+const Details = styled.div({
+  display: "flex",
+  flexDirection: "column",
+  gap: "16px",
+  paddingTop: "12px",
+})
+
+const Title = styled.h3(({ theme }) => ({
+  ...theme.typography.h4,
+  color: theme.custom.colors.darkGray2,
+  margin: 0,
+}))
+
+const Duration = styled.p(({ theme }) => ({
+  ...theme.typography.subtitle3,
+  color: theme.custom.colors.darkGray2,
+  margin: 0,
+}))
+
+const Description = styled.div(({ theme }) => ({
+  ...theme.typography.body2,
+  color: theme.custom.colors.darkGray2,
+  paddingTop: "24px",
+  p: { margin: 0 },
+  "p + p": { marginTop: "18px" },
+}))
+
+const Others = styled.div({
+  display: "flex",
+  flexDirection: "column",
+  gap: "24px",
+})
+
+const Nav = styled.div({
+  display: "flex",
+  justifyContent: "flex-end",
+  gap: "16px",
+})
+
+const Thumbnails = styled.ul(({ theme }) => ({
+  listStyle: "none",
+  margin: 0,
+  padding: 0,
+  display: "grid",
+  gridTemplateColumns: `repeat(${SHORTS_PER_PAGE}, minmax(0, 1fr))`,
+  gap: "16px",
+  [theme.breakpoints.down("sm")]: {
+    gap: "8px",
+  },
+}))
+
+const Thumbnail = styled("button", {
+  shouldForwardProp: (prop) => prop !== "selected",
+})<{ selected: boolean }>(({ theme, selected }) => ({
+  position: "relative",
+  display: "block",
+  width: "100%",
+  aspectRatio: "150 / 267",
+  padding: 0,
+  overflow: "hidden",
+  cursor: "pointer",
+  borderRadius: "8px",
+  border: `2px solid ${selected ? theme.custom.colors.red : "transparent"}`,
+  backgroundColor: theme.custom.colors.darkGray1,
+  // So an unselected thumbnail's transparent border shows the page, not a rim.
+  backgroundClip: "padding-box",
+  "&:focus-visible": {
+    outline: `2px solid ${theme.custom.colors.red}`,
+    outlineOffset: "2px",
+  },
+}))
+
+const PlayingBadge = styled.span(({ theme }) => ({
+  ...theme.typography.subtitle4,
+  position: "absolute",
+  top: "8px",
+  left: "8px",
+  zIndex: 1,
+  padding: "2px 4px",
+  borderRadius: "4px",
+  backgroundColor: theme.custom.colors.mitRed,
+  color: theme.custom.colors.white,
+}))
+
+const duration = (video: VideoResource) =>
+  video.video?.duration ? formatDurationClockTime(video.video.duration) : ""
+
+/**
+ * A short's description as plain paragraphs of lines, keeping the breaks its
+ * markup makes: its "Featuring" and "Topics covered" lines follow the summary.
+ */
+export const descriptionParagraphs = (html: string): string[][] =>
+  html
+    .split(/<\/p>|<\/div>/i)
+    .map((paragraph) =>
+      paragraph
+        .split(/<br\s*\/?>/i)
+        .map(stripHtmlToPlainText)
+        .filter(Boolean),
+    )
+    .filter((lines) => lines.length > 0)
+
+const Player: React.FC<{ video: VideoResource; autoplay: boolean }> = ({
+  video,
+  autoplay,
+}) => {
+  const src = video.video?.streaming_url ?? undefined
+  const sources = useMemo(
+    () =>
+      src
+        ? [
+            {
+              src,
+              type: src.includes(".m3u8")
+                ? "application/x-mpegURL"
+                : "video/mp4",
+            },
+          ]
+        : [],
+    [src],
+  )
+  if (!src) return <ShortImage video={video} sizes="400px" />
+  return (
+    <VideoJsPlayer
+      sources={sources}
+      tracks={video.video?.caption_urls}
+      poster={video.image?.url}
+      autoplay={autoplay}
+      controls
+      fluid={false}
+      playsinline
+      ariaLabel={video.title}
+    />
+  )
+}
+
+type ShortsPlayerProps = {
+  shorts: VideoResource[]
+  isLoading: boolean
+}
+
+/**
+ * Watch's shorts: the selected short plays on the left, its title, duration
+ * and description beside it, and thumbnails of the shorts below those, five
+ * at a time.
+ */
+const ShortsPlayer: React.FC<ShortsPlayerProps> = ({ shorts, isLoading }) => {
+  const [selected, setSelected] = useState(0)
+  // Only a short the user picks starts on its own; the first waits for Play.
+  const [picked, setPicked] = useState(false)
+  if (isLoading) {
+    return (
+      <Layout>
+        <Stage>
+          <Skeleton variant="rectangular" width="100%" height="100%" />
+        </Stage>
+        <Side>
+          <Details>
+            <Skeleton variant="text" width="60%" height={30} />
+            <Skeleton variant="text" width="100%" height={72} />
+          </Details>
+        </Side>
+      </Layout>
+    )
+  }
+  if (shorts.length === 0) return null
+  const index = Math.min(selected, shorts.length - 1)
+  const video = shorts[index]
+  const select = (i: number) => {
+    setSelected(i)
+    setPicked(true)
+  }
+  const pageStart = Math.floor(index / SHORTS_PER_PAGE) * SHORTS_PER_PAGE
+  const page = shorts.slice(pageStart, pageStart + SHORTS_PER_PAGE)
+  const videoDuration = duration(video)
+  const paragraphs = descriptionParagraphs(video.description ?? "")
+  return (
+    <Layout>
+      <Stage>
+        <Counter aria-hidden>
+          {index + 1} / {shorts.length}
+        </Counter>
+        {/* A new player per short, so each loads its own source. */}
+        <Player key={video.id} video={video} autoplay={picked} />
+      </Stage>
+      <Side>
+        <Details aria-live="polite">
+          <div>
+            <Title>{video.title}</Title>
+            {videoDuration && <Duration>{videoDuration}</Duration>}
+          </div>
+          {paragraphs.length > 0 && (
+            <Description>
+              {paragraphs.map((lines, i) => (
+                <p key={i}>
+                  {lines.map((line, j) => (
+                    <React.Fragment key={j}>
+                      {j > 0 && <br />}
+                      {line}
+                    </React.Fragment>
+                  ))}
+                </p>
+              ))}
+            </Description>
+          )}
+        </Details>
+        {shorts.length > 1 && (
+          <Others>
+            <Nav>
+              <ActionButton
+                variant="bordered"
+                size="medium"
+                edge="rounded"
+                aria-label="Previous short"
+                disabled={index === 0}
+                onClick={() => select(index - 1)}
+              >
+                <RiArrowLeftLine aria-hidden />
+              </ActionButton>
+              <ActionButton
+                variant="primary"
+                size="medium"
+                edge="rounded"
+                aria-label="Next short"
+                disabled={index === shorts.length - 1}
+                onClick={() => select(index + 1)}
+              >
+                <RiArrowRightLine aria-hidden />
+              </ActionButton>
+            </Nav>
+            <Thumbnails aria-label="Shorts">
+              {page.map((short, i) => {
+                const position = pageStart + i
+                const isSelected = position === index
+                return (
+                  <li key={short.id}>
+                    <Thumbnail
+                      type="button"
+                      selected={isSelected}
+                      aria-current={isSelected ? "true" : undefined}
+                      aria-label={`Play ${short.title}`}
+                      onClick={() => select(position)}
+                    >
+                      <ShortImage video={short} sizes="150px" />
+                      {isSelected && (
+                        <PlayingBadge aria-hidden>Playing</PlayingBadge>
+                      )}
+                    </Thumbnail>
+                  </li>
+                )
+              })}
+            </Thumbnails>
+          </Others>
+        )}
+      </Side>
+    </Layout>
+  )
+}
+
+export default ShortsPlayer
