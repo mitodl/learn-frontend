@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2026.12.28.1] - 2026-12-28
+
+### Changes
+
+- **Add the Explore page behind home-page-redesign** (#9) by ahtesham-quraish@users.noreply.github.com
+- **Bump smoot-design to 6.47.0 for the learner's time zone on Contact us tickets** (#23) by zamanafzal@gmail.com
+- **feat: add an OCW Creative Commons license card to video pages** (#11) by 71461724+umar8hassan@users.noreply.github.com
+- **Remove the unused Django template Prettier plugin** (#14) by christopher.chudzicki@gmail.com
+
 ## [2026.12.22.4] - 2026-12-22
 
 ### Changes
