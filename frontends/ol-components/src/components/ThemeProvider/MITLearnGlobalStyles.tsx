@@ -43,6 +43,26 @@ const pageCss = (theme: Theme) => css`
     }
   }
 
+  /* Contains the absolutely positioned .visually-hidden text below. Without
+     this, a collapsed accordion doesn't clip that text, and the page grows to
+     fit it, leaving blank space below the footer. */
+  .raw-html {
+    position: relative;
+  }
+
+  /* Screen-reader-only text in raw HTML, such as the "(opens in a new tab)"
+     that UnstyledRawHTML adds to external links. The same rules as
+     smoot-design's VisuallyHidden, which can't be used inside an HTML string. */
+  .raw-html .visually-hidden {
+    clip-path: inset(100%);
+    clip: rect(1px, 1px, 1px, 1px);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
   h1 {
     font-size: ${theme.typography.h1.fontSize};
   }
