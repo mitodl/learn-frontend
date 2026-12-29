@@ -15,15 +15,17 @@ import {
   EPISODE_SLICES,
   PODCAST_EPISODES_PARAMS,
   SHORTS_COUNT,
+  TIME_ITEMS_SHOWN,
   VIDEOS_PARAMS,
   VIDEO_SLICES,
 } from "./queryParams"
 import {
   EXPLORE_LISTS_PARAMS,
   EXPLORE_SLUGS,
-  MAX_ITEMS_PER_SLOT,
+  EXPLORE_TIME_SLUGS,
   exploreResourceIds,
   exploreResourcesQuery,
+  itemsPerSlot,
 } from "./featuredLists"
 
 type Slice = readonly [start: number, end: number]
@@ -89,7 +91,7 @@ const useCuratedItems = () => {
         lists.data?.results.find((list) => list.slug === slug)?.resource_ids ??
         []
       )
-        .slice(0, MAX_ITEMS_PER_SLOT)
+        .slice(0, itemsPerSlot(slug))
         .map((id) => byId.get(id))
         .filter((resource) => resource !== undefined)
     return {
@@ -97,6 +99,12 @@ const useCuratedItems = () => {
       watch: slot(EXPLORE_SLUGS.watch),
       listen: slot(EXPLORE_SLUGS.listen),
       read: slot(EXPLORE_SLUGS.read),
+      time: {
+        twoMinutes: slot(EXPLORE_TIME_SLUGS.twoMinutes),
+        twentyMinutes: slot(EXPLORE_TIME_SLUGS.twentyMinutes),
+        hour: slot(EXPLORE_TIME_SLUGS.hour),
+        weekend: slot(EXPLORE_TIME_SLUGS.weekend),
+      },
     }
   }, [lists.data, resources.data])
   return {
@@ -120,6 +128,10 @@ const useCuratedItems = () => {
  *
  * Each section's loading flag covers its slot until the slot is known not to
  * be filled, so a curated section never flashes its fallback.
+ *
+ * "How much time do you have?" shows only its slots: each column, the first
+ * items of its path, of any type, and nothing when its slot is empty. The
+ * newest resources would not fit a column's length of time.
  */
 const useExploreResources = () => {
   const curated = useCuratedItems()
@@ -205,6 +217,13 @@ const useExploreResources = () => {
     listenLoading: loading(listenEpisodes.length > 0, episodes.isLoading),
     read: { top: read.slice(0, readTop), bottom: read.slice(readTop) },
     readLoading: loading(readDocuments.length > 0, documents.isLoading),
+    time: {
+      twoMinutes: take(curated.time.twoMinutes, [0, TIME_ITEMS_SHOWN]),
+      twentyMinutes: take(curated.time.twentyMinutes, [0, TIME_ITEMS_SHOWN]),
+      hour: take(curated.time.hour, [0, TIME_ITEMS_SHOWN]),
+      weekend: take(curated.time.weekend, [0, TIME_ITEMS_SHOWN]),
+    },
+    timeLoading: curated.isLoading,
   }
 }
 

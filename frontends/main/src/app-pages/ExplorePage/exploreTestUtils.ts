@@ -44,6 +44,8 @@ const exploreResources = ({
     listenLoading: false,
     read: { top: [], bottom: [] },
     readLoading: false,
+    time: { twoMinutes: [], twentyMinutes: [], hour: [], weekend: [] },
+    timeLoading: false,
     ...overrides,
   }) as ExploreResources
 

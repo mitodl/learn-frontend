@@ -25,6 +25,9 @@ export const VIDEO_SLICES = { featured: [0, 1], watch: [1, 5] } as const
  */
 export const SHORTS_COUNT = 10
 
+/** The items each "How much time do you have?" column shows. */
+export const TIME_ITEMS_SHOWN = 2
+
 /**
  * More than the five shown: the newest videos are mostly shorts, which the
  * page leaves out (the home page shows them on their own), and the API can't

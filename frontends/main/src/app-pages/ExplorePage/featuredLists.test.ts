@@ -5,7 +5,9 @@ import { featuredListsQueries } from "api/hooks/featuredLists"
 import {
   EXPLORE_LISTS_PARAMS,
   EXPLORE_SLUGS,
+  EXPLORE_TIME_SLUGS,
   MAX_ITEMS_PER_SLOT,
+  TIME_ITEMS_PER_SLOT,
   exploreResourceIds,
   exploreResourcesQuery,
   prefetchExploreLists,
@@ -45,6 +47,14 @@ describe("exploreResourceIds", () => {
     expect(ids).toEqual(long.slice(0, MAX_ITEMS_PER_SLOT))
   })
 
+  test("takes at most TIME_ITEMS_PER_SLOT ids from each time slot", () => {
+    const long = Array.from({ length: 10 }, (_, i) => i + 1)
+    const ids = exploreResourceIds([
+      featuredList(EXPLORE_TIME_SLUGS.hour, long),
+    ])
+    expect(ids).toEqual(long.slice(0, TIME_ITEMS_PER_SLOT))
+  })
+
   test("is empty when no slot has items", () => {
     expect(
       exploreResourceIds([featuredList(EXPLORE_SLUGS.featured, [])]),
@@ -55,8 +65,22 @@ describe("exploreResourceIds", () => {
 
 test("every slot's items fit in one page of the list endpoint", () => {
   expect(
-    MAX_ITEMS_PER_SLOT * Object.keys(EXPLORE_SLUGS).length,
+    MAX_ITEMS_PER_SLOT * Object.keys(EXPLORE_SLUGS).length +
+      TIME_ITEMS_PER_SLOT * Object.keys(EXPLORE_TIME_SLUGS).length,
   ).toBeLessThanOrEqual(100)
+})
+
+test("asks for the section slots and the time slots", () => {
+  expect(EXPLORE_LISTS_PARAMS.slug).toEqual([
+    "explore-featured",
+    "explore-watch",
+    "explore-listen",
+    "explore-read",
+    "explore-time-2-minutes",
+    "explore-time-20-minutes",
+    "explore-time-hour",
+    "explore-time-weekend",
+  ])
 })
 
 describe("prefetchExploreLists", () => {
