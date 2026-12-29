@@ -7,10 +7,13 @@ import useExploreResources from "./useExploreResources"
 import { exploreResources, skeletons } from "./exploreTestUtils"
 
 jest.mock("./useExploreResources")
+// With a bookmark handler, as for every visitor: signed out, it asks them to sign up.
 jest.mock("@/page-components/ResourceCard/ResourceCard", () => ({
   ...jest.requireActual("@/page-components/ResourceCard/ResourceCard"),
-  useResourceCard: () =>
-    jest.requireActual("./exploreTestUtils").resourceCardStub(),
+  useResourceCard: () => ({
+    ...jest.requireActual("./exploreTestUtils").resourceCardStub(),
+    handleAddToUserListClick: jest.fn(),
+  }),
 }))
 const mockUseExploreResources = jest.mocked(useExploreResources)
 
@@ -64,7 +67,7 @@ describe("TimeSection", () => {
     ).toEqual(hour.map((video) => video.title))
   })
 
-  test("shows a video's or episode's length, and no bookmark or price", () => {
+  test("shows a video's or episode's length, a bookmark, and no price", () => {
     const video = lr.video({
       video: { duration: "PT2M" },
     } as Partial<VideoResource>)
@@ -83,7 +86,12 @@ describe("TimeSection", () => {
     // The short form shows; the long one is for screen readers.
     expect(within(two).getByText("2 min")).toBeInTheDocument()
     expect(within(twenty).getByText("20 min")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /Bookmark/ })).toBeNull()
+    expect(
+      screen.getByRole("button", { name: `Bookmark: ${video.title}` }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: `Bookmark: ${episode.title}` }),
+    ).toBeInTheDocument()
     expect(screen.queryByText("Free")).toBeNull()
   })
 

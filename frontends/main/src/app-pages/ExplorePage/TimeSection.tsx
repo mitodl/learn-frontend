@@ -112,7 +112,7 @@ const TimeSection: React.FC = () => {
                         layout="row-compact"
                         frame="none"
                         headingLevel={4}
-                        hide={["price", "actions"]}
+                        hide={["price"]}
                       />
                     </li>
                   ))}
