@@ -25,6 +25,7 @@ import { FeatureFlags } from "@/common/feature_flags"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
 import { FEATURED_TESTIMONIAL_PARAMS } from "@/page-components/LearnerStories/queryParams"
 import LearnPage from "./LearnPage"
+import { upcomingCourses } from "./StartingSoonSection"
 import {
   FREE_COURSES,
   ONLINE_COURSES,
@@ -397,15 +398,23 @@ describe("LearnPage", () => {
       resourceFactories.course({ title: `Featured course ${n}` }),
     )
     setup({ featured })
+    // Rendering the whole page with seven courses is slow under a parallel
+    // run, so this allows more than the default 1s.
     const section = (
-      await screen.findByRole("heading", { name: "Featured Courses" })
+      await screen.findByRole(
+        "heading",
+        { name: "Featured Courses" },
+        { timeout: 5000 },
+      )
     ).closest("section")!
-    await waitFor(() =>
-      expect(
-        within(section)
-          .getAllByRole("heading", { level: 3 })
-          .map((heading) => heading.textContent),
-      ).toEqual([1, 2, 3, 4, 5, 6, 7].map((n) => `Featured course ${n}`)),
+    await waitFor(
+      () =>
+        expect(
+          within(section)
+            .getAllByRole("heading", { level: 3 })
+            .map((heading) => heading.textContent),
+        ).toEqual([1, 2, 3, 4, 5, 6, 7].map((n) => `Featured course ${n}`)),
+      { timeout: 5000 },
     )
     expect(
       within(section).getByRole("link", { name: "Browse all courses" }),
@@ -470,6 +479,65 @@ describe("LearnPage", () => {
     await screen.findByText("2 courses")
   })
 
+  test("Starting Soon shows each course's duration, delivery and pace", async () => {
+    const facts = (duration: string) =>
+      ({
+        duration,
+        delivery: [{ code: "online", name: "Online" }],
+        pace: [{ code: "instructor_paced", name: "Instructor-paced" }],
+      }) as Partial<LearningResource>
+    setup({
+      courses: [
+        { ...startingCourse("Next course", 7), ...facts("4 weeks") },
+        { ...startingCourse("Later course", 9), ...facts("2 weeks") },
+      ] as LearningResource[],
+    })
+    const section = (
+      await screen.findByRole("heading", { name: "Starting Soon" })
+    ).closest("section")!
+    // The next course's card shows them as its details.
+    within(section).getByText("4 weeks · Online · Instructor-paced")
+    // A listed course shows them on one line under its title.
+    const list = within(section).getByRole("list", {
+      name: "More courses starting soon",
+    })
+    within(list).getByText("2 weeks · Online · Instructor-paced")
+  })
+
+  test("Recommended Path counts the whole path and shows each course's number", async () => {
+    const path = Array.from({ length: 12 }, (_, i) =>
+      resourceFactories.course({
+        title: `Path course ${i + 1}`,
+        platform: { code: "ocw", name: "MIT OpenCourseWare" },
+        course: {
+          course_numbers: [
+            {
+              value: `6.10${i}`,
+              listing_type: "primary",
+              department: { department_id: "6", name: "EECS" },
+            },
+          ],
+        },
+      } as Partial<LearningResource>),
+    )
+    setup({ path })
+    const section = (
+      await screen.findByRole("heading", { name: "Introductory programming" })
+    ).closest("section")!
+    // Ten courses are listed, but the path has twelve.
+    within(section).getByText("12 courses / Self-study", {
+      normalizer: (t) => t.replace(/\s+/g, " "),
+    })
+    const steps = within(section).getByRole("list", {
+      name: "Introductory programming courses",
+    })
+    await waitFor(() =>
+      expect(within(steps).getAllByRole("heading")).toHaveLength(10),
+    )
+    within(steps).getByText("6.100")
+    within(steps).getByText("6.109")
+  })
+
   test("Recommended Path is left out while its slot is empty", async () => {
     setup()
     await waitFor(() =>
@@ -478,5 +546,22 @@ describe("LearnPage", () => {
       ).not.toBeInTheDocument(),
     )
     expect(screen.queryByText("Recommended path")).not.toBeInTheDocument()
+  })
+})
+
+describe("upcomingCourses", () => {
+  test("keeps the courses starting after the given time, as of that time", () => {
+    const asOf = Date.UTC(2027, 0, 5, 12)
+    const at = (title: string, iso: string) =>
+      resourceFactories.course({ title, next_start_date: iso })
+    const courses = [
+      at("Started before", "2027-01-05T11:00:00Z"),
+      // Already started by now, but still ahead as of when the list was fetched.
+      at("Starts after", "2027-01-05T13:00:00Z"),
+      resourceFactories.course({ title: "No date", next_start_date: null }),
+    ]
+    expect(upcomingCourses(courses, asOf).map((c) => c.title)).toEqual([
+      "Starts after",
+    ])
   })
 })

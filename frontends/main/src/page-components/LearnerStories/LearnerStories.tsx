@@ -40,13 +40,6 @@ export const useFeaturedStories = () => {
 const mediaUrl = (url: string) =>
   new URL(url, env("NEXT_PUBLIC_MITOL_API_BASE_URL")).toString()
 
-/**
- * The home page's testimonial photos, for a story without a cover. Picked by
- * ID rather than shuffled, so the server and client render the same one.
- */
-const stockPhoto = (id: number) =>
-  `/images/testimonial_images/testimonial-image-${(id % 6) + 1}.png`
-
 /** "Read Sok’s story": the first word of the name, as the design has it. */
 const storyLabel = (name: string) => `Read ${name.split(" ")[0]}’s story`
 
@@ -312,8 +305,9 @@ type LearnerStoriesProps = {
 
 /**
  * Learner stories: a photo, the selected story, and an avatar per story to
- * switch between them. A story without a cover shows one of the home page's
- * photos. The page renders `LearningResourceDrawer` for "Explore the …" links
+ * switch between them. A story without a cover takes the whole width, with
+ * the share prompt after it, so no other photo reads as the learner's. The
+ * page renders `LearningResourceDrawer` for "Explore the …" links
  * to resources without a page of their own.
  */
 const LearnerStories: React.FC<LearnerStoriesProps> = ({
@@ -331,32 +325,31 @@ const LearnerStories: React.FC<LearnerStoriesProps> = ({
   const { resource } = attestation
   const step = (by: number) =>
     setSelected((i) => (inRange(i) + by + count) % count)
+  const sharePrompt = shareStoryUrl ? (
+    <Prompt>
+      Has MIT helped you learn?
+      <TextLink href={shareStoryUrl} {...newTab}>
+        Share your story
+        <RiArrowRightLine aria-hidden />
+      </TextLink>
+    </Prompt>
+  ) : null
 
   return (
     <Content>
-      <Left>
-        <Photo>
-          <Image
-            src={
-              attestation.cover
-                ? mediaUrl(attestation.cover)
-                : stockPhoto(attestation.id)
-            }
-            alt=""
-            fill
-            sizes="(max-width: 900px) 100vw, 520px"
-          />
-        </Photo>
-        {shareStoryUrl ? (
-          <Prompt>
-            Has MIT helped you learn?
-            <TextLink href={shareStoryUrl} {...newTab}>
-              Share your story
-              <RiArrowRightLine aria-hidden />
-            </TextLink>
-          </Prompt>
-        ) : null}
-      </Left>
+      {attestation.cover ? (
+        <Left>
+          <Photo>
+            <Image
+              src={mediaUrl(attestation.cover)}
+              alt=""
+              fill
+              sizes="(max-width: 900px) 100vw, 520px"
+            />
+          </Photo>
+          {sharePrompt}
+        </Left>
+      ) : null}
       <Right>
         {heading}
         <Story aria-live="polite">
@@ -415,6 +408,7 @@ const LearnerStories: React.FC<LearnerStoriesProps> = ({
             </Arrows>
           </Picker>
         ) : null}
+        {attestation.cover ? null : sharePrompt}
       </Right>
     </Content>
   )

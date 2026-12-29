@@ -8,6 +8,7 @@ import type { LearningResource } from "api"
 import { useFeaturedLists } from "api/hooks/featuredLists"
 import { useLearningResourcesBulkList } from "api/hooks/learningResources"
 import { ResourceSummaryCard } from "@/page-components/SummaryCard/ResourceSummaryCard"
+import { courseNumber } from "./courseFacts"
 import { RECOMMENDED_PATH_URL } from "./links"
 import {
   LEARN_LISTS_PARAMS,
@@ -138,10 +139,13 @@ const StepNumber = styled.span(({ theme }) => ({
   color: theme.custom.colors.silverGray,
 }))
 
-/** "5 courses  /  Self-study": self-study when every course is on OCW. */
-const pathSummary = (courses: LearningResource[]) => {
+/**
+ * "5 courses  /  Self-study": self-study when every course is on OCW. The
+ * count is the whole path's, which can be longer than the steps listed.
+ */
+const pathSummary = (total: number, courses: LearningResource[]) => {
   const allCourses = courses.every((r) => r.resource_type === "course")
-  const count = `${courses.length} ${pluralize(allCourses ? "course" : "item", courses.length)}`
+  const count = `${total} ${pluralize(allCourses ? "course" : "item", total)}`
   const selfStudy = courses.every((r) => r.platform?.code === "ocw")
   return selfStudy ? `${count}  /  Self-study` : count
 }
@@ -184,7 +188,7 @@ const RecommendedPathSection: React.FC = () => {
             <Label>Recommended path</Label>
             <Title>{path.title}</Title>
             {path.description && <Description>{path.description}</Description>}
-            <Summary>{pathSummary(courses)}</Summary>
+            <Summary>{pathSummary(path.resource_ids.length, courses)}</Summary>
             {RECOMMENDED_PATH_URL && (
               <PathButton
                 href={RECOMMENDED_PATH_URL}
@@ -207,6 +211,7 @@ const RecommendedPathSection: React.FC = () => {
                   frame="none"
                   surface="dark"
                   hide={["eyebrow", "details", "price", "actions"]}
+                  subtitle={courseNumber(course)}
                   headingLevel={3}
                 />
               </Step>

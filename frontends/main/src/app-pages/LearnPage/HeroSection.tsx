@@ -51,14 +51,9 @@ const TitleBlock = styled.div(({ theme }) => ({
 }))
 
 const Eyebrow = styled.p(({ theme }) => ({
-  ...theme.typography.subtitle3,
-  fontWeight: theme.typography.fontWeightBold,
-  color: theme.custom.colors.red,
-  textTransform: "uppercase",
+  ...theme.typography.subtitle2,
+  color: theme.custom.colors.mitRed,
   margin: 0,
-  [theme.breakpoints.down("sm")]: {
-    ...theme.typography.subtitle2,
-  },
 }))
 
 const Underlined = styled.span(({ theme }) => ({
@@ -141,7 +136,7 @@ const HeroSection: React.FC = () => (
     <Container>
       <Content>
         <TitleBlock>
-          <Eyebrow>Learn</Eyebrow>
+          <Eyebrow>Massachusetts Institute of Technology</Eyebrow>
           <HeroTitle>
             MIT courses.
             <br />

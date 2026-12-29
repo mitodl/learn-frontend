@@ -2,7 +2,16 @@ import React from "react"
 import { fireEvent, renderWithProviders, screen, user } from "@/test-utils"
 import { testimonials as factories } from "api/test-utils/factories"
 import type { Attestation } from "api/v0"
+import { getSupportShareStoryUrl } from "@/common/config"
 import LearnerStories from "./LearnerStories"
+
+jest.mock("@/common/config", () => {
+  const actual = jest.requireActual("@/common/config")
+  return {
+    ...actual,
+    getSupportShareStoryUrl: jest.fn(actual.getSupportShareStoryUrl),
+  }
+})
 
 const STORY = factories.testimonial({
   id: 8,
@@ -47,12 +56,18 @@ describe("LearnerStories", () => {
     expect(photoOf(STORY)).toHaveAttribute("alt", "")
   })
 
-  test("a story without a cover shows one of the home page's photos", () => {
-    const photo = photoOf({ ...STORY, cover: null })
-    // ID 8 picks the third of the six.
-    expect(decodeURIComponent(photo.getAttribute("src")!)).toContain(
-      "/images/testimonial_images/testimonial-image-3.png",
-    )
+  test("a story without a cover has no photo, and the share prompt follows it", () => {
+    jest
+      .mocked(getSupportShareStoryUrl)
+      .mockReturnValueOnce("https://example.com/share")
+    const { view } = renderStories([{ ...STORY, cover: null }])
+
+    expect(view.container.querySelector("img")).toBeNull()
+    const quote = screen.getByText(/Nobody made me feel/)
+    const prompt = screen.getByText("Has MIT helped you learn?")
+    expect(
+      quote.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   test.each([

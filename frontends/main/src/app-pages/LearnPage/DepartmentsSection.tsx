@@ -130,6 +130,16 @@ const Name = styled.span(({ theme }) => ({
   },
 }))
 
+/** Smaller than the other sections' titles in the design, with a longer rule. */
+const Title = styled(SectionTitle)(({ theme }) => ({
+  [theme.breakpoints.up("sm")]: {
+    ...theme.typography.h3,
+  },
+  "&::before": {
+    width: "101px",
+  },
+}))
+
 /** "Browse by Department": the first twelve departments, by number. */
 const DepartmentsSection: React.FC = () => {
   const { data } = useSchoolsList()
@@ -143,7 +153,7 @@ const DepartmentsSection: React.FC = () => {
     <Band>
       <Inner>
         <Header>
-          <SectionTitle>Browse by Department</SectionTitle>
+          <Title>Browse by Department</Title>
           <CtaLink href={DEPARTMENTS}>All departments</CtaLink>
         </Header>
         <Grid>

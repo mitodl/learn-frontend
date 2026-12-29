@@ -14,6 +14,14 @@ const Band = styled.section(({ theme }) => ({
   },
 }))
 
+/** The design's title here is Dark Gray 2, under a 68px rule. */
+const Title = styled(SectionTitle)(({ theme }) => ({
+  color: theme.custom.colors.darkGray2,
+  "&::before": {
+    width: "68px",
+  },
+}))
+
 /** "From Our Community": learner stories, with the title beside the photo. */
 const CommunitySection: React.FC = () => {
   // The route prefetches the stories, so the placeholder below only shows if
@@ -23,7 +31,7 @@ const CommunitySection: React.FC = () => {
   // Nothing to feature: leave the section out rather than show an empty card.
   if (!isLoading && attestations.length === 0) return null
 
-  const title = <SectionTitle>From Our Community</SectionTitle>
+  const title = <Title>From Our Community</Title>
   return (
     <Band>
       <Container>

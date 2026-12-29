@@ -5,7 +5,12 @@ import { resourceCardActions } from "../ResourceCard/resourceCardActions"
 import { resourceDrawerPushUrl } from "../LearningResourceDrawer/resourceDrawerPushUrl"
 import { SignupPopover } from "../SignupPopover/SignupPopover"
 import { SummaryCard, SummaryCardSkeleton } from "./SummaryCard"
-import type { CardAction, SummaryCardLayout, Visual } from "./SummaryCard"
+import type {
+  CardAction,
+  Detail,
+  SummaryCardLayout,
+  Visual,
+} from "./SummaryCard"
 import { learningResourceContent } from "./summaryCardAdapters"
 
 type ResourceSummaryCardProps = SummaryCardLayout & {
@@ -15,6 +20,10 @@ type ResourceSummaryCardProps = SummaryCardLayout & {
   hide?: ("visual" | "eyebrow" | "price" | "details" | "actions")[]
   /** Shown in place of the resource's picture, such as its start date. */
   visual?: Visual
+  /** Shown under the title in place of the resource's own subtitle. */
+  subtitle?: string
+  /** Shown in place of the resource's own details. */
+  details?: Detail[]
   onCardClick?: () => void
   className?: string
 }
@@ -32,6 +41,8 @@ const ResourceSummaryCard: React.FC<ResourceSummaryCardProps> = ({
   isLoading,
   hide = [],
   visual,
+  subtitle,
+  details,
   onCardClick,
   className,
   ...layout
@@ -76,8 +87,11 @@ const ResourceSummaryCard: React.FC<ResourceSummaryCardProps> = ({
           hide.includes("visual") ? undefined : (visual ?? content.visual)
         }
         eyebrow={hide.includes("eyebrow") ? undefined : content.eyebrow}
+        subtitle={subtitle ?? content.subtitle}
         price={hide.includes("price") ? undefined : content.price}
-        details={hide.includes("details") ? undefined : content.details}
+        details={
+          hide.includes("details") ? undefined : (details ?? content.details)
+        }
         actions={hide.includes("actions") ? undefined : actions}
         /**
          * The resource's own page where it has one, for crawlers; a click
