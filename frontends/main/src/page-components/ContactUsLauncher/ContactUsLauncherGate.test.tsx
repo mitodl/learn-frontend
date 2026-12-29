@@ -1,8 +1,9 @@
 import React from "react"
 import { factories, setMockResponse, urls } from "api/test-utils"
-import { renderWithProviders, screen } from "@/test-utils"
+import { act, renderWithProviders, screen, waitFor } from "@/test-utils"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
 import { FeatureFlagsSettledContext } from "@/common/useFeatureFlagsSettled"
+import { userQueries } from "api/hooks/user"
 import type { User } from "api/hooks/user"
 import { ContactUsLauncher } from "@mitodl/smoot-design/contact-us"
 import ContactUsLauncherGate from "./ContactUsLauncherGate"
@@ -98,6 +99,20 @@ describe("ContactUsLauncherGate", () => {
     expect(
       mockLauncher.mock.calls[0][0].settings.chat?.requestBody,
     ).toBeUndefined()
+  })
+
+  test("keeps the launcher up while a failed user request is retried", async () => {
+    mockEnabled.mockReturnValue(true)
+    setMockResponse.get(urls.userMe.get(), {}, { code: 500 })
+    const { queryClient } = renderWithProviders(<ContactUsLauncherGate />)
+    await screen.findByTestId("launcher")
+
+    setMockResponse.get(urls.userMe.get(), new Promise(() => {}))
+    act(() => {
+      queryClient.refetchQueries(userQueries.me())
+    })
+    await waitFor(() => expect(queryClient.isFetching()).toBe(1))
+    expect(screen.getByTestId("launcher")).toBeInTheDocument()
   })
 
   test("doesn't wait for flags to settle", () => {

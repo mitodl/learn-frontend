@@ -9,7 +9,7 @@ import { isContactUsEnabled, getContactUsSettings } from "./contactUsConfig"
 
 const ContactUsLauncherGate: React.FC = () => {
   const enabled = useFeatureFlag(FeatureFlags.ContactUs)
-  const { data: user, isError } = useUserMe()
+  const { data: user, isFetched } = useUserMe()
   const authed = user?.is_authenticated ? user : undefined
   const email = authed?.email
   const name = authed?.profile?.name
@@ -20,9 +20,9 @@ const ContactUsLauncherGate: React.FC = () => {
   )
 
   // The launcher drops a signed-in learner's saved card if it mounts without
-  // their identity, so don't mount it until we know who this is.
-  const userSettled = Boolean(user) || isError
-  if (!userSettled || !enabled || !isContactUsEnabled()) {
+  // their identity, so wait for /me to answer or fail. isError won't do: it
+  // resets on every refetch, which would unmount an open card.
+  if (!isFetched || !enabled || !isContactUsEnabled()) {
     return null
   }
 
