@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2026.12.30.1] - 2026-12-30
+
+### Changes
+
+- **Bump smoot-design to 6.48.0 for the AskTIM Support launcher and bigger card** (#31) by zamanafzal@gmail.com
+- **Tell screen readers when CMS links open in a new tab** (#26) by 87228907+zawan-ila@users.noreply.github.com
+- **Keep /courses/ and /programs/ links in mitxonline CMS HTML** (#25) by 87228907+zawan-ila@users.noreply.github.com
+
 ## [2026.12.28.1] - 2026-12-28
 
 ### Changes
