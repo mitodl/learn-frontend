@@ -35,12 +35,11 @@ import { useFeatureFlag } from "@/common/useFeatureFlag"
 
 /**
  * The redesign's links, in place of "For Organizations": the same places as
- * the home page's Explore, Learn and Earn cards. Explore and Earn report the
- * drawer's events for the same searches.
+ * the home page's Explore, Learn and Earn cards.
  *
- * Explore goes to the Explore page, and still reports the Learning Materials
- * event. The drawer's "Learning Materials" stays the learning materials
- * search, beside its Courses and Programs searches.
+ * Explore and Earn go to their pages, and still report the drawer's Learning
+ * Materials and Certificate events. The drawer's "Learning Materials" stays
+ * the learning materials search, beside its Courses and Programs searches.
  */
 const REDESIGN_NAV_LINKS = [
   {
