@@ -13,7 +13,8 @@ import {
   TEACHING_VIDEOS_PARAMS,
 } from "./queryParams"
 import StayConnectedSection from "./StayConnectedSection"
-import { OCW_GIVE_URL, OCW_NEWSLETTER_URL, OCW_SOCIAL } from "./links"
+import { OCW_GIVE_URL } from "@/common/urls"
+import { OCW_NEWSLETTER_URL, OCW_SOCIAL } from "./links"
 
 jest.mock("@/common/useFeatureFlag")
 const mockUseFeatureFlag = jest.mocked(useFeatureFlag)

@@ -237,6 +237,9 @@ export const TERMS = "/terms"
 
 export const SUPPORT = "/support"
 
+/** Where support links go while the Support page's feature flag is off. */
+export const OCW_GIVE_URL = "https://giving.mit.edu/give/to/ocw/"
+
 export const UNITS = "/units"
 
 export const CONTACT = "https://support.learn.mit.edu/"
@@ -368,8 +371,8 @@ export const SEARCH_VIDEOS = querifiedSearchUrl({
  */
 /** Explore: the Explore page, behind the home-page-redesign flag. */
 export const EXPLORE = "/explore"
-/** Learn: free courses. */
-export const LEARN = SEARCH_FREE_COURSE
+/** Learn: the Learn page, behind the home-page-redesign flag. */
+export const LEARN = "/learn"
 /** Earn: certificates and credentials. */
 export const EARN = SEARCH_CERTIFICATE
 

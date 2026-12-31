@@ -6,14 +6,17 @@ import { FeatureFlags } from "@/common/feature_flags"
 import { useFeatureFlagsSettled } from "@/common/useFeatureFlagsSettled"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
 
+type FlagGateProps = {
+  flag: FeatureFlags
+  children: React.ReactNode
+}
+
 /**
- * The Explore page while the home page redesign is on, since only the
- * redesign links to it; not found otherwise.
+ * A page behind `flag`: nothing until PostHog's flags settle, then the page,
+ * or a 404 when the flag is off.
  */
-const ExploreFlagGate: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const enabled = useFeatureFlag(FeatureFlags.HomePageRedesign)
+const FlagGate: React.FC<FlagGateProps> = ({ flag, children }) => {
+  const enabled = useFeatureFlag(flag)
   const flagsSettled = useFeatureFlagsSettled()
 
   if (!flagsSettled) return null
@@ -21,4 +24,4 @@ const ExploreFlagGate: React.FC<{ children: React.ReactNode }> = ({
   return <>{children}</>
 }
 
-export default ExploreFlagGate
+export default FlagGate
