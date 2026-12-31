@@ -43,8 +43,8 @@ const Side = styled.div({
 })
 
 /**
- * The newest video, reading and podcast episodes, at the top of the page,
- * just below the banner. Hidden when it has none of them, like the other
+ * A video, a reading and podcast episodes, at the top of the page, just
+ * below the banner: the Featured slot's, or else the newest. Hidden when it has none of them, like the other
  * sections.
  */
 const FeaturedSection: React.FC = () => {

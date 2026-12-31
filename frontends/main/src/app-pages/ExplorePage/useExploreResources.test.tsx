@@ -4,6 +4,7 @@ import type { FeaturedList, LearningResource } from "api"
 import { factories, makeRequest, setMockResponse, urls } from "api/test-utils"
 import { renderHook, waitFor } from "@/test-utils"
 import { makeBrowserQueryClient } from "@/app/getQueryClient"
+import { videoQueries } from "api/hooks/learningResources"
 import { VIDEO_SHORT_CATEGORY } from "@/common/constants"
 import {
   EXPLORE_LISTS_PARAMS,
@@ -48,6 +49,10 @@ const setupApis = ({
   newest = makeNewest(),
   /** A failed featured lists request's status. */
   listsFail = undefined as number | undefined,
+  /** A failed slot resources request's status. */
+  resourcesFail = undefined as number | undefined,
+  /** The featured lists response, when it resolves later. */
+  listsResponse = undefined as Promise<unknown> | undefined,
 } = {}) => {
   const lists = Object.entries(slots).map(([key, items]) =>
     featuredList(
@@ -62,7 +67,7 @@ const setupApis = ({
   } else {
     setMockResponse.get(
       urls.featuredLists.list(EXPLORE_LISTS_PARAMS),
-      page(lists),
+      listsResponse ?? page(lists),
     )
   }
   const ids = exploreResourceIds(lists)
@@ -75,7 +80,8 @@ const setupApis = ({
     // Reversed: the sections keep each path's order, not the response's.
     setMockResponse.get(
       urls.learningResources.list({ resource_id: ids, limit: ids.length }),
-      page([...byId.values()].reverse()),
+      resourcesFail ? null : page([...byId.values()].reverse()),
+      { code: resourcesFail ?? 200 },
     )
   }
   setMockResponse.get(urls.videos.list(VIDEOS_PARAMS), page(newest.videos))
@@ -90,27 +96,43 @@ const setupApis = ({
   return newest
 }
 
-const loadExploreResources = async () => {
+type Resources = ReturnType<typeof useExploreResources>
+
+/** Every section's loading flag, in page order. */
+const loadingFlags = ({
+  featured,
+  watchLoading,
+  listenLoading,
+  readLoading,
+}: Resources) => [
+  featured.videoLoading,
+  featured.readingLoading,
+  featured.episodesLoading,
+  watchLoading,
+  listenLoading,
+  readLoading,
+]
+
+const renderExploreResources = (
+  client = makeBrowserQueryClient({ maxRetries: 0 }),
+) => {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={makeBrowserQueryClient({ maxRetries: 0 })}>
-      {children}
-    </QueryClientProvider>
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  const { result } = renderHook(() => useExploreResources(), { wrapper })
+  return renderHook(() => useExploreResources(), { wrapper })
+}
+
+const loadExploreResources = async (
+  client?: ReturnType<typeof makeBrowserQueryClient>,
+) => {
+  const { result } = renderExploreResources(client)
   await waitFor(() => {
-    const { featured, watchLoading, listenLoading, readLoading } =
-      result.current
-    expect([
-      featured.videoLoading,
-      featured.readingLoading,
-      featured.episodesLoading,
-      watchLoading,
-      listenLoading,
-      readLoading,
-    ]).toEqual([false, false, false, false, false, false])
+    expect(loadingFlags(result.current)).toEqual(Array(6).fill(false))
   })
   return result.current
 }
+
+const short = () => lr.video({ resource_category: VIDEO_SHORT_CATEGORY })
 
 describe("useExploreResources", () => {
   test("shows the newest resources when no slot is filled", async () => {
@@ -125,6 +147,7 @@ describe("useExploreResources", () => {
     expect(resources.watch).toEqual(videos.slice(1, 5))
     expect(resources.listen.feature).toEqual(episodes[3])
     expect(resources.listen.more).toEqual(episodes.slice(4, 9))
+    expect(resources.listen.picked).toBe(false)
     expect(resources.read.top).toEqual(documents.slice(1, 4))
     expect(resources.read.bottom).toEqual(documents.slice(4, 8))
     // No slot has items, so their resources aren't requested.
@@ -211,6 +234,7 @@ describe("useExploreResources", () => {
 
     expect(listen.feature).toEqual(episodes[0])
     expect(listen.more).toEqual(episodes.slice(1, 6))
+    expect(listen.picked).toBe(true)
   })
 
   test("Read shows its slot's documents, three then four, leaving out other types", async () => {
@@ -234,12 +258,12 @@ describe("useExploreResources", () => {
 
     expect(listen.feature).toEqual(newest.episodes[3])
     expect(listen.more).toEqual(newest.episodes.slice(4, 9))
+    expect(listen.picked).toBe(false)
     expect(read.top).toEqual(newest.documents.slice(1, 4))
   })
 
   test("leaves video shorts out of Featured and Watch", async () => {
     const newest = makeNewest()
-    const short = () => lr.video({ resource_category: VIDEO_SHORT_CATEGORY })
     newest.videos = [short(), ...newest.videos.slice(0, 3), short()].concat(
       newest.videos.slice(3),
     )
@@ -252,6 +276,82 @@ describe("useExploreResources", () => {
     )
     expect(featured.video).toEqual(lectures[0])
     expect(watch).toEqual(lectures.slice(1, 5))
+  })
+
+  test("leaves curated video shorts out of Featured and Watch", async () => {
+    const lecture = lr.video()
+    const newest = setupApis({
+      slots: { featured: [short(), lecture], watch: [short(), short()] },
+    })
+
+    const { featured, watch } = await loadExploreResources()
+
+    expect(featured.video).toEqual(lecture)
+    // Watch's slot has only shorts, so it falls back.
+    expect(watch).toEqual(newest.videos.slice(0, 4))
+  })
+
+  test.each([500, 403])(
+    "falls back to the newest resources when the slot resources request fails with %i",
+    async (status) => {
+      const newest = setupApis({
+        slots: {
+          featured: [lr.video()],
+          listen: [lr.podcastEpisode()],
+          read: [lr.documentResource()],
+        },
+        resourcesFail: status,
+      })
+
+      const { featured, listen, read } = await loadExploreResources()
+
+      expect(featured.video).toEqual(newest.videos[0])
+      expect(listen.feature).toEqual(newest.episodes[3])
+      expect(read.top).toEqual(newest.documents.slice(1, 4))
+    },
+  )
+
+  test("doesn't retry a failed slots request, so the fallbacks show at once", async () => {
+    // The browser client's own retries, which wait 1s, 2s and 4s.
+    const newest = setupApis({ listsFail: 500 })
+
+    const { featured } = await loadExploreResources(makeBrowserQueryClient())
+
+    expect(featured.video).toEqual(newest.videos[0])
+    const listsCalls = jest
+      .mocked(makeRequest)
+      .mock.calls.filter(([{ url }]) => url.includes("featured_lists"))
+    expect(listsCalls).toHaveLength(1)
+  })
+
+  test("keeps every section loading until the slots are in", async () => {
+    let resolveLists: (value: unknown) => void = () => {}
+    const listsResponse = new Promise((resolve) => {
+      resolveLists = resolve
+    })
+    const video = lr.video()
+    setupApis({ listsResponse })
+    // The slot resources the lists will ask for, once they're in.
+    setMockResponse.get(
+      urls.learningResources.list({ resource_id: [video.id], limit: 1 }),
+      page([video]),
+    )
+    const client = makeBrowserQueryClient({ maxRetries: 0 })
+    const { result } = renderExploreResources(client)
+
+    // The newest resources are in, but the slots aren't.
+    await waitFor(() => {
+      expect(
+        client.getQueryState(videoQueries.list(VIDEOS_PARAMS).queryKey)?.status,
+      ).toBe("success")
+    })
+    expect(loadingFlags(result.current)).toEqual(Array(6).fill(true))
+
+    resolveLists(page([featuredList(EXPLORE_SLUGS.featured, [video.id])]))
+    await waitFor(() => {
+      expect(loadingFlags(result.current)).toEqual(Array(6).fill(false))
+    })
+    expect(result.current.featured.video).toEqual(video)
   })
 
   test.each([500, 403])(

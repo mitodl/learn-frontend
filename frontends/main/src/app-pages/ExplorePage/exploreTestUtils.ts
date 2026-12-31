@@ -7,11 +7,14 @@ type Listen = ExploreResources["listen"]
 /**
  * The hook's type says these single items are always there, but they are
  * undefined when there is nothing to show, which is what the sections check.
- * Featured's parts merge into its defaults.
+ * Featured's and Listen's parts merge into their defaults.
  */
 type Overrides = Omit<Partial<ExploreResources>, "featured" | "listen"> & {
   featured?: Partial<Featured>
-  listen?: Omit<Listen, "feature"> & { feature?: Listen["feature"] }
+  listen?: Omit<Listen, "feature" | "picked"> & {
+    feature?: Listen["feature"]
+    picked?: boolean
+  }
 }
 
 /**
@@ -20,6 +23,7 @@ type Overrides = Omit<Partial<ExploreResources>, "featured" | "listen"> & {
  */
 const exploreResources = ({
   featured,
+  listen,
   ...overrides
 }: Overrides = {}): ExploreResources =>
   ({
@@ -34,7 +38,7 @@ const exploreResources = ({
     },
     watch: [],
     watchLoading: false,
-    listen: { feature: undefined, more: [] },
+    listen: { feature: undefined, more: [], picked: false, ...listen },
     listenLoading: false,
     read: { top: [], bottom: [] },
     readLoading: false,

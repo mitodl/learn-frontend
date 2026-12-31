@@ -54,8 +54,7 @@ const Page: React.FC<AppPageProps<"/explore">> = async ({ searchParams }) => {
   if (enabled) {
     await Promise.all([
       prefetchDrawerResource(queryClient, searchParams),
-      // The curated sections; the three lists below are their fallbacks, and
-      // Watch.
+      // The curated sections; the three lists below are their fallbacks.
       prefetchExploreLists(queryClient),
       queryClient.prefetchQuery(videoQueries.list(VIDEOS_PARAMS)),
       queryClient.prefetchQuery(

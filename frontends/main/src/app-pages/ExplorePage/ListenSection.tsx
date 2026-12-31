@@ -198,9 +198,11 @@ const MoreTitle = styled.h3(({ theme }) => ({
   borderBottom: `2px solid ${theme.custom.colors.silverGray}`,
 }))
 
-const FeaturedEpisode: React.FC<{ resource: LearningResource }> = ({
-  resource,
-}) => {
+const FeaturedEpisode: React.FC<{
+  resource: LearningResource
+  /** Whether an editor chose it; the newest episode isn't an editor's pick. */
+  picked: boolean
+}> = ({ resource, picked }) => {
   const duration =
     resource.resource_type === "podcast_episode"
       ? formatDuration(resource.podcast_episode.duration ?? "")
@@ -211,7 +213,7 @@ const FeaturedEpisode: React.FC<{ resource: LearningResource }> = ({
     <Panel aria-labelledby="explore-listen-feature-title">
       <Badges>
         <FeaturedBadge>Featured</FeaturedBadge>
-        <EditorsPick>Editor&rsquo;s pick</EditorsPick>
+        {picked && <EditorsPick>Editor&rsquo;s pick</EditorsPick>}
       </Badges>
       <Details>
         <Content>
@@ -281,7 +283,7 @@ const ListenSection: React.FC = () => {
           {listenLoading || !listen.feature ? (
             <Skeleton variant="rectangular" height={540} />
           ) : (
-            <FeaturedEpisode resource={listen.feature} />
+            <FeaturedEpisode resource={listen.feature} picked={listen.picked} />
           )}
           {(listenLoading || listen.more.length > 0) && (
             <More>

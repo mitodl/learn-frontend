@@ -1,7 +1,7 @@
 import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ResourceTypeEnum } from "api"
-import type { LearningResource } from "api"
+import type { LearningResource, VideoResource } from "api"
 import { featuredListsQueries } from "api/hooks/featuredLists"
 import {
   learningResourceQueries,
@@ -35,6 +35,15 @@ const size = ([start, end]: Slice) => end - start
 const ofType = (items: LearningResource[], type: ResourceTypeEnum) =>
   items.filter((item) => item.resource_type === type)
 
+/** A vertical video short, which no video card shows. */
+const isShort = (item: LearningResource): item is VideoResource =>
+  item.resource_type === ResourceTypeEnum.Video &&
+  item.resource_category === VIDEO_SHORT_CATEGORY
+
+/** The videos a card can show: lectures and demonstrations, not shorts. */
+const lectures = (items: LearningResource[]): LearningResource[] =>
+  ofType(items, ResourceTypeEnum.Video).filter((item) => !isShort(item))
+
 /** The items another section doesn't already show. */
 const notShown = <T extends { id: number }>(
   items: T[] | undefined,
@@ -52,11 +61,13 @@ const useCuratedItems = () => {
   /**
    * Curation is optional: a failed request leaves its sections on the newest
    * resources, so it doesn't go to the error boundary, as a 400, 401 or 403
-   * otherwise would.
+   * otherwise would, and isn't retried, which would keep every section on
+   * skeletons for seconds.
    */
   const lists = useQuery({
     ...featuredListsQueries.list(EXPLORE_LISTS_PARAMS),
     throwOnError: false,
+    retry: false,
   })
   const ids = useMemo(
     () => exploreResourceIds(lists.data?.results ?? []),
@@ -66,6 +77,7 @@ const useCuratedItems = () => {
     ...exploreResourcesQuery(ids),
     enabled: ids.length > 0,
     throwOnError: false,
+    retry: false,
   })
   const items = useMemo(() => {
     const byId = new Map(
@@ -100,7 +112,7 @@ const useCuratedItems = () => {
  * types each place shows. Where a slot has nothing to show, because it has no
  * path or no item of the right type, the place shows the newest resources
  * instead: the newest that no other section shows, so nothing appears twice.
- * With every slot empty, that is each section's slice in queryParams.
+ * No video card shows a short, curated or not. With every slot empty, that is each section's slice in queryParams.
  * Featured falls back part by part: its video, its reading and its episodes.
  *
  * Each section's loading flag covers its slot until the slot is known not to
@@ -111,21 +123,18 @@ const useExploreResources = () => {
   const videos = useQuery(videoQueries.list(VIDEOS_PARAMS))
   const episodes = useQuery(podcastEpisodeQueries.list(PODCAST_EPISODES_PARAMS))
   const documents = useQuery(learningResourceQueries.list(DOCUMENTS_PARAMS))
-  // Lectures and demonstrations; shorts have a place of their own.
-  const v = videos.data?.results.filter(
-    (video) => video.resource_category !== VIDEO_SHORT_CATEGORY,
-  )
+  const v = videos.data && lectures(videos.data.results)
   const e = episodes.data?.results
   const d = documents.data?.results
 
   // What each curated section shows, which Featured's fallbacks skip.
-  const featuredVideo = ofType(curated.featured, ResourceTypeEnum.Video)[0]
+  const featuredVideo = lectures(curated.featured)[0]
   const featuredReading = ofType(curated.featured, ResourceTypeEnum.Document)[0]
   const featuredEpisodes = take(
     ofType(curated.featured, ResourceTypeEnum.PodcastEpisode),
     [0, size(EPISODE_SLICES.featured)],
   )
-  const watchVideos = take(ofType(curated.watch, ResourceTypeEnum.Video), [
+  const watchVideos = take(lectures(curated.watch), [
     0,
     size(VIDEO_SLICES.watch),
   ])
@@ -178,7 +187,12 @@ const useExploreResources = () => {
     },
     watch,
     watchLoading: loading(watchVideos.length > 0, videos.isLoading),
-    listen: { feature: listen[0], more: listen.slice(1) },
+    listen: {
+      feature: listen[0],
+      more: listen.slice(1),
+      /** Whether an editor chose the episodes, rather than the newest. */
+      picked: listenEpisodes.length > 0,
+    },
     listenLoading: loading(listenEpisodes.length > 0, episodes.isLoading),
     read: { top: read.slice(0, readTop), bottom: read.slice(readTop) },
     readLoading: loading(readDocuments.length > 0, documents.isLoading),

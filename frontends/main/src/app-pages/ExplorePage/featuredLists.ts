@@ -21,7 +21,7 @@ export const EXPLORE_SLUGS = {
   watch: "explore-watch",
   /** Podcast episodes: one featured, five more. */
   listen: "explore-listen",
-  /** Articles: three large cards and four text-only ones. */
+  /** Documents: three large cards and four text-only ones. */
   read: "explore-read",
 } as const
 
