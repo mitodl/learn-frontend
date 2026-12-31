@@ -572,9 +572,11 @@ const getTopLevelProgramEnrollments = (
  * card would repeat it. Once they leave the contract it is no longer in
  * `contracts`, and the card (with its certificate) appears here.
  *
- * A program the learner paid for, or has a course enrollment in outside those
- * contracts, always keeps its card. So does one we can't be sure about: a
- * required program isn't in `programs`, or it has tracks and no certificate.
+ * The same must hold for every program it requires, at any depth. Otherwise the
+ * card stays: the learner paid for one of them, took a course outside those
+ * contracts, or hasn't finished one. It also stays when we can't be sure: they
+ * aren't enrolled in a required program (so it isn't in `programs`), or it has
+ * tracks and no certificate. An extra card is better than a missing one.
  */
 const excludeProgramsCompletedInContracts = (
   programEnrollments: V3UserProgramEnrollment[],
@@ -583,11 +585,12 @@ const excludeProgramsCompletedInContracts = (
   contracts: ContractPage[],
 ) => {
   // An expired contract can still be listed for the user, but its dashboard no
-  // longer shows the programs.
-  const now = new Date()
+  // longer shows the programs. `contract_end` is a date, and the contract is
+  // valid through that day (UTC).
+  const today = new Date().toISOString().slice(0, 10)
   const contractIds = new Set(
     contracts
-      .filter(({ contract_end: end }) => !end || new Date(end) > now)
+      .filter(({ contract_end: end }) => !end || end.slice(0, 10) >= today)
       .map((contract) => contract.id),
   )
   const programsById = new Map(programs.map((p) => [p.id, p]))
@@ -596,34 +599,27 @@ const excludeProgramsCompletedInContracts = (
   const enrollmentsByCourseId =
     groupCourseRunEnrollmentsByCourseId(courseRunEnrollments)
 
-  return programEnrollments.filter((programEnrollment) => {
-    const program = programsById.get(programEnrollment.program.id)
-    if (!program) return true
+  const isCompletedInContracts = (programId: number): boolean => {
+    const program = programsById.get(programId)
+    const programEnrollment = programEnrollmentsById[programId]
+    if (!program || !programEnrollment) return false
     if (isPaidProgramEnrollmentMode(programEnrollment.enrollment_mode)) {
-      return true
+      return false
     }
 
-    const requiredProgramIds = getIdsFromReqTree(program.req_tree).programIds
-    const requiredPrograms = requiredProgramIds.flatMap(
-      (id) => programsById.get(id) ?? [],
-    )
-    // `programs` only has the ones the learner is enrolled in. Without a
-    // required program's courses we can't tell how they were taken.
-    if (requiredPrograms.length < requiredProgramIds.length) return true
-    const courseIds = new Set(
-      [program, ...requiredPrograms].flatMap((p) => p.courses),
-    )
-    const enrollments = [...courseIds].flatMap(
+    // Not `program.courses`, which leaves out courses that are no longer live.
+    const { courseIds, programIds } = getIdsFromReqTree(program.req_tree)
+    const enrollments = courseIds.flatMap(
       (id) => enrollmentsByCourseId[id] ?? [],
     )
+    if (enrollments.length === 0 && programIds.length === 0) return false
     const onlyInContracts =
-      enrollments.length > 0 &&
       enrollments.every(
         ({ b2b_contract_id: id }) =>
           typeof id === "number" && contractIds.has(id),
-      )
-    if (!onlyInContracts) return true
-    if (programEnrollment.certificate) return false
+      ) && programIds.every(isCompletedInContracts)
+    if (!onlyInContracts) return false
+    if (programEnrollment.certificate) return true
 
     const { completed, total } = getRequirementsProgress(
       program.req_tree,
@@ -631,8 +627,12 @@ const excludeProgramsCompletedInContracts = (
       programEnrollmentsById,
       programsById,
     )
-    return total === 0 || completed < total
-  })
+    return total > 0 && completed >= total
+  }
+
+  return programEnrollments.filter(
+    ({ program }) => !isCompletedInContracts(program.id),
+  )
 }
 
 /**

@@ -97,21 +97,15 @@ const useHomeDashboardData = (): HomeDashboardData => {
     pickDisplayedHomeEnrollments(bucketableEnrollments),
   )
 
-  const visibleProgramEnrollments = excludeProgramsCompletedInContracts(
-    nonContractProgramEnrollments,
-    enrolledProgramsResults,
-    enrolledCourses ?? [],
-    contracts ?? [],
-  )
-  const visibleProgramIds = new Set(
-    visibleProgramEnrollments.map((enrollment) => enrollment.program.id),
-  )
   const programEnrollmentsToRender = enrolledPrograms
     ? getTopLevelProgramEnrollments(
-        visibleProgramEnrollments,
-        // A hidden program has no card to show its child programs in, so it
-        // must not hide theirs.
-        enrolledProgramsResults.filter((p) => visibleProgramIds.has(p.id)),
+        excludeProgramsCompletedInContracts(
+          nonContractProgramEnrollments,
+          enrolledProgramsResults,
+          enrolledCourses ?? [],
+          contracts ?? [],
+        ),
+        enrolledProgramsResults,
       )
     : []
 

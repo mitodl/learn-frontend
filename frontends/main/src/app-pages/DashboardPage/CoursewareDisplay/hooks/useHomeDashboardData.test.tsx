@@ -335,7 +335,7 @@ describe("useHomeDashboardData", () => {
     },
   )
 
-  test("shows a paid child program when its parent is hidden", async () => {
+  test("keeps the parent card when the learner paid for a program inside it", async () => {
     const contract = mitxonline.factories.contracts.contract({
       id: 7,
       programs: [],
@@ -359,11 +359,14 @@ describe("useHomeDashboardData", () => {
       courses: [],
       req_tree: parentTree.serialize(),
     })
+    const childTree =
+      new mitxonline.factories.requirements.RequirementTreeBuilder()
+    childTree.addOperator({ operator: "all_of" }).addCourse({ course: 11 })
     const child = mitxonline.factories.programs.program({
       id: 322,
       display_mode: null,
       courses: [11],
-      req_tree: [],
+      req_tree: childTree.serialize(),
     })
     setMockResponse.get(mitxonline.urls.enrollment.enrollmentsListV3(), [
       mitxonline.factories.enrollment.courseEnrollment({
@@ -402,7 +405,7 @@ describe("useHomeDashboardData", () => {
       result.current.cards.flatMap((c) =>
         c.type === "program-enrollment" ? [c.data.program.id] : [],
       ),
-    ).toEqual([child.id])
+    ).toEqual([parent.id])
   })
 
   test("exposes program-as-course lookups (courseProgramsById, moduleCoursesByProgramId)", async () => {
