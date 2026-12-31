@@ -1,7 +1,7 @@
 import React from "react"
 import HomePage from "./HomePageLegacy"
 import NewsEventsSection from "./NewsEventsSection"
-import { urls, setMockResponse, makeRequest } from "api/test-utils"
+import { urls, setMockResponse, requests } from "api/test-utils"
 import {
   learningResources,
   newsEvents,
@@ -439,15 +439,10 @@ describe("Home Page Carousel", () => {
 
     renderWithProviders(<HomePage heroImageIndex={1} />)
 
-    const featuredPath = new URL(urls.learningResources.featured()).pathname
     const featuredParams = () =>
-      jest
-        .mocked(makeRequest)
-        .mock.calls.map(([request]) => request)
-        .filter(({ method }) => method === "get")
-        .map(({ url }) => new URL(url))
-        .filter((url) => url.pathname === featuredPath)
-        .map((url) => url.searchParams)
+      requests({ method: "get", path: urls.learningResources.featured() }).map(
+        (request) => request.searchParams,
+      )
 
     await waitFor(() => expect(featuredParams()).toHaveLength(1))
     const [featured] = await screen.findAllByRole("tablist")

@@ -1,6 +1,6 @@
 import React from "react"
 import { NewsListingPage } from "./NewsListingPage"
-import { urls, setMockResponse, makeRequest } from "api/test-utils"
+import { urls, setMockResponse, requests } from "api/test-utils"
 import type { NewsFeedItem } from "api/v0"
 import { newsEvents } from "api/test-utils/factories"
 import {
@@ -466,13 +466,13 @@ describe("NewsListingPage story actions", () => {
 
   const expectUnpublished = () =>
     waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           url: urls.websiteContent.details(CONTENT_ID),
           body: { is_published: false },
         }),
-      )
+      ).toHaveBeenMade()
     })
 
   test("an editor can unpublish a story synced from website content", async () => {

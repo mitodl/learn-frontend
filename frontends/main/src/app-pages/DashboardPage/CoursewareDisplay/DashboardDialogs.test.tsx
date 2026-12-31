@@ -17,7 +17,7 @@ import {
 } from "./test-utils"
 import { formatRunIdentifier } from "./courseDateUtils"
 import * as mitxonline from "api/mitxonline-test-utils"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import { faker } from "@faker-js/faker/locale/en"
 import invariant from "tiny-invariant"
 import type { ProgramEnrollmentModeEnum } from "@mitodl/mitxonline-api-axios/v3"
@@ -103,12 +103,12 @@ describe("DashboardDialogs", () => {
 
     await user.click(confirmButton)
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "patch",
         url: mitxonline.urls.enrollment.courseEnrollment(enrollment.id),
       }),
-    )
+    ).toHaveBeenMade()
   })
 
   test("The email settings dialog shows an inline error when the update fails", async () => {
@@ -232,12 +232,12 @@ describe("DashboardDialogs", () => {
 
     await user.click(confirmButton)
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "delete",
         url: mitxonline.urls.enrollment.courseEnrollment(enrollment.id),
       }),
-    )
+    ).toHaveBeenMade()
   })
 
   test("Unenrolling removes the card immediately, before the enrollments list refetches", async () => {
@@ -412,14 +412,14 @@ describe("UnenrollProgramDialog", () => {
     })
     await user.click(confirmButton)
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "delete",
         url: mitxonline.urls.programEnrollments.programEnrollment(
           programEnrollment.program.id,
         ),
       }),
-    )
+    ).toHaveBeenMade()
     expect(trackProgramUnenrolled).toHaveBeenCalledWith(
       programEnrollment.program.title,
     )
@@ -480,9 +480,7 @@ describe("UnenrollProgramDialog", () => {
 
     await user.click(screen.getByRole("button", { name: "Cancel" }))
 
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "delete" }),
-    )
+    expect(requests({ method: "delete" })).not.toHaveBeenMade()
   })
 
   test.each(["enrollment-card-desktop", "enrollment-card-mobile"] as const)(

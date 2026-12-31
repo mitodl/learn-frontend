@@ -4,9 +4,9 @@ import invariant from "tiny-invariant"
 import { renderHook, waitFor, setMockResponse } from "@/test-utils"
 import { makeBrowserQueryClient } from "@/app/getQueryClient"
 import {
-  makeRequest,
   urls as apiUrls,
   factories as apiFactories,
+  requests,
 } from "api/test-utils"
 import { urls, factories } from "api/mitxonline-test-utils"
 import { formatPrice } from "@/common/mitxonline"
@@ -183,11 +183,11 @@ describe("useProgramCertificatePrice", () => {
       })
 
       await waitFor(() =>
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             url: urls.products.userPricingDetail(product.id),
           }),
-        ),
+        ).toHaveBeenMade(),
       )
       await waitFor(() =>
         expect(result.current.financialAid?.applied).toBe(false),
@@ -299,11 +299,11 @@ describe("useProgramCertificatePrice", () => {
           formatPrice(800, { avoidCents: true }),
         ),
       )
-      expect(makeRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           url: urls.products.userPricingDetail(product.id),
         }),
-      )
+      ).not.toHaveBeenMade()
     })
   })
   describe("applied savings", () => {
@@ -412,12 +412,12 @@ describe("useProgramCertificatePrice", () => {
       renderHook(() => useProgramCertificatePrice(program), { wrapper })
 
       // Without its own product guard the hook asks for product 0.
-      await waitFor(() => expect(makeRequest).toHaveBeenCalled())
-      expect(makeRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({
+      await waitFor(() => expect(requests()).toHaveBeenMade())
+      expect(
+        requests({
           url: urls.products.userPricingDetail(0),
         }),
-      )
+      ).not.toHaveBeenMade()
     })
 
     test("a program with no financial aid form is quoted anyway", async () => {
@@ -426,11 +426,11 @@ describe("useProgramCertificatePrice", () => {
       renderHook(() => useProgramCertificatePrice(program), { wrapper })
 
       await waitFor(() =>
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             url: urls.products.userPricingDetail(product.id),
           }),
-        ),
+        ).toHaveBeenMade(),
       )
     })
 

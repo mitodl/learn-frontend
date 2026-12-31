@@ -43,17 +43,8 @@ const standardizeUrl = (url: string) => {
 
 /**
  * A jest mock function that records every fake network request. Call sites
- * receive a single object `{ method, url, body }`.
- *
- * Example assertion:
- * ```ts
- * expect(makeRequest).toHaveBeenCalledWith(
- *   expect.objectContaining({
- *     method: "post",
- *     url: "/some/url",
- *   }),
- * )
- * ```
+ * receive a single object `{ method, url, body }`. Tests read the record
+ * through `requests`.
  *
  * Method is always lowercase. URL is the fully-resolved URL (baseURL + url +
  * sorted query string). Body is deserialized (OpenAPI Generator stringifies on
@@ -62,6 +53,113 @@ const standardizeUrl = (url: string) => {
 const makeRequest = jest.fn(alwaysError)
 const makeSortedRequest: RequestMaker = ({ method, url, body }) =>
   makeRequest({ method, url: standardizeUrl(url), body })
+
+/**
+ * A URL or a jest asymmetric matcher (e.g. `expect.stringContaining(...)`)
+ * used to match request URLs.
+ */
+type UrlMatcher = string | jest.AsymmetricMatcher
+
+/**
+ * A request the fake API received.
+ *
+ * `path` and `searchParams` are non-enumerable, so `toEqual` comparisons and
+ * failure output see only `method`, `url` and `body`.
+ */
+type RecordedRequest = RequestArgs & {
+  /** The URL without its query string. */
+  readonly path: string
+  readonly searchParams: URLSearchParams
+}
+
+const toRecordedRequest = ({
+  method,
+  url,
+  body,
+}: RequestArgs): RecordedRequest => {
+  const [path, query] = url.split("?")
+  // A request sent without a body gets no `body` key, which would otherwise
+  // print as `"body": undefined` in failure output.
+  const request = body === undefined ? { method, url } : { method, url, body }
+  return Object.defineProperties(request, {
+    path: { value: path },
+    searchParams: { value: new URLSearchParams(query) },
+  }) as RecordedRequest
+}
+
+type RequestFilter = {
+  method?: Method
+  /** The whole URL. A string matches with its query parameters in any order. */
+  url?: UrlMatcher
+  /** The URL without its query string, for requests with any query. */
+  path?: string
+  /** The whole body, not a subset; may be or contain asymmetric matchers. */
+  body?: unknown
+}
+
+type RequestQuery = {
+  filter: RequestFilter
+  /** Every request made when the list was read; the list's items are among them. */
+  log: RecordedRequest[]
+}
+
+const queries = new WeakMap<object, RequestQuery>()
+
+/**
+ * The requests made so far in this test, oldest first, narrowed to those that
+ * match every property of `filter`.
+ *
+ * ```ts
+ * expect(requests({ method: "post", url })).toHaveBeenMade()
+ * expect(requests({ method: "post" })).not.toHaveBeenMade()
+ * expect(requests({ method: "patch", url, body })).toHaveBeenMadeTimes(1)
+ * expect(requests().map((r) => r.method)).toEqual(["get", "post"])
+ * ```
+ *
+ * To read one request, assert that it was made first: indexing an empty list
+ * throws a TypeError that says nothing about the requests made.
+ *
+ * ```ts
+ * const searches = requests({ path })
+ * expect(searches).toHaveBeenMade()
+ * expect(searches[0].searchParams.get("q")).toBe("dogs")
+ * ```
+ */
+const requests = (filter: RequestFilter = {}): RecordedRequest[] => {
+  for (const [key, value] of Object.entries(filter)) {
+    // An undefined value matches no request, so "nothing was requested"
+    // would pass whatever was requested.
+    if (value === undefined) {
+      throw new Error(
+        `requests: filter.${key} is undefined. Omit it to match any ${key}.`,
+      )
+    }
+  }
+  if (filter.path?.includes("?")) {
+    throw new Error(
+      "requests: filter.path has a query string, so it matches no request. Use filter.url to match the query too.",
+    )
+  }
+  const expected = { ...filter }
+  if (typeof expected.url === "string") {
+    expected.url = standardizeUrl(expected.url)
+  }
+  const matcher: jest.AsymmetricMatcher = expect.objectContaining(expected)
+  const log = makeRequest.mock.calls.map(([request]) =>
+    toRecordedRequest(request),
+  )
+  const matched = log.filter((request) => matcher.asymmetricMatch(request))
+  queries.set(matched, { filter: expected, log })
+  return matched
+}
+
+/**
+ * How a list returned by `requests` was produced, for the request matchers'
+ * failure messages. Undefined for any other value, including an array derived
+ * from such a list.
+ */
+const requestQueryOf = (list: unknown): RequestQuery | undefined =>
+  typeof list === "object" && list !== null ? queries.get(list) : undefined
 
 /**
  * The mock axios adapter — the single point where tests divert from real
@@ -172,12 +270,6 @@ interface MockResponseOptions {
   requestBody?: unknown
   code?: number
 }
-
-/**
- * A URL or a jest asymmetric matcher (e.g. `expect.stringContaining(...)`)
- * used to match request URLs in `setMockResponse.*`.
- */
-type UrlMatcher = string | jest.AsymmetricMatcher
 
 const setMockResponse = {
   /**
@@ -314,9 +406,10 @@ const assertMockAdapterInstalled = () => {
 
 export {
   setMockResponse,
-  makeRequest,
+  requests,
+  requestQueryOf,
   mockAdapter,
   mockAxiosFactory,
   assertMockAdapterInstalled,
 }
-export type { RequestArgs }
+export type { RecordedRequest, RequestFilter }

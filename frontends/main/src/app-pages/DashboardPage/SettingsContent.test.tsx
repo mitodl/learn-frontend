@@ -1,7 +1,7 @@
 import React from "react"
 import { SettingsContent } from "./SettingsContent"
 import { renderWithProviders, screen, within, user } from "@/test-utils"
-import { urls, setMockResponse, factories, makeRequest } from "api/test-utils"
+import { urls, setMockResponse, factories, requests } from "api/test-utils"
 import { urls as mitxonlineUrls } from "api/mitxonline-test-utils"
 import type { LearningResourcesUserSubscriptionApiLearningResourcesUserSubscriptionCheckListRequest as CheckSubscriptionRequest } from "api"
 import { AccountAction, accountAction } from "@/common/urls"
@@ -85,12 +85,12 @@ describe("SettingsPage", () => {
 
     const unsubscribeButton = await screen.findByTestId("dialog-unfollow")
     await user.click(unsubscribeButton)
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "delete",
         url: unsubscribeUrls[0],
       }),
-    )
+    ).toHaveBeenMade()
   })
 
   test("Clicking 'Unfollow All' removes all subscriptions", async () => {
@@ -106,9 +106,7 @@ describe("SettingsPage", () => {
     const unsubscribeButton = await screen.findByTestId("dialog-unfollow")
     await user.click(unsubscribeButton)
     for (const unsubUrl of unsubscribeUrls) {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "delete", url: unsubUrl }),
-      )
+      expect(requests({ method: "delete", url: unsubUrl })).toHaveBeenMade()
     }
   })
   test("Unsubscribe from all is hidden if there are no subscriptions", async () => {
@@ -158,12 +156,12 @@ describe("SettingsPage email preferences", () => {
       name: /receive emails from mit learn/i,
     })
     await user.click(checkbox)
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "patch",
         url: urls.profileMe.patch(),
       }),
-    )
+    ).toHaveBeenMade()
   })
 })
 

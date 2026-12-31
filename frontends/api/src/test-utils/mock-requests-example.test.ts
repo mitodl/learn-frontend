@@ -1,5 +1,5 @@
 import axiosBase from "axios"
-import { setMockResponse, makeRequest } from "./mockAxios"
+import { setMockResponse, requests } from "./mockAxios"
 import { ControlledPromise, allowConsoleErrors } from "ol-test-utilities"
 
 const axios = axiosBase.create()
@@ -29,27 +29,12 @@ describe("request mocking", () => {
     const r2 = await axios.post("/some-example", { baby: "sleep", b: 10 })
     const r3 = await axios.post("/some-example", { cat: "meow", a: 5 })
 
-    // toHaveBeenNthCalledWith is 1-indexed
-    expect(makeRequest).toHaveBeenNthCalledWith(1, {
-      method: "post",
-      url: "/some-example",
-      body: { dog: "woof" },
-    })
-    expect(makeRequest).toHaveBeenNthCalledWith(2, {
-      method: "patch",
-      url: "/another-example",
-      body: { dog: "bark bark" },
-    })
-    expect(makeRequest).toHaveBeenNthCalledWith(3, {
-      method: "post",
-      url: "/some-example",
-      body: { baby: "sleep", b: 10 },
-    })
-    expect(makeRequest).toHaveBeenNthCalledWith(4, {
-      method: "post",
-      url: "/some-example",
-      body: { cat: "meow", a: 5 },
-    })
+    expect(requests()).toEqual([
+      { method: "post", url: "/some-example", body: { dog: "woof" } },
+      { method: "patch", url: "/another-example", body: { dog: "bark bark" } },
+      { method: "post", url: "/some-example", body: { baby: "sleep", b: 10 } },
+      { method: "post", url: "/some-example", body: { cat: "meow", a: 5 } },
+    ])
 
     expect(r0.data).toEqual({ someResponseKey: "fallback post response" })
     expect(r1.data).toEqual({ someResponseKey: "patched!" })
@@ -133,11 +118,11 @@ describe("request mocking", () => {
       data: JSON.stringify({ product_id: 7 }),
     })
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "post",
         url: "http://example.test/mitxonline/api/v0/baskets/create_from_product/7/",
       }),
-    )
+    ).toHaveBeenMade()
   })
 })

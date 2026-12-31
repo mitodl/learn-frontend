@@ -6,7 +6,7 @@ import {
   user,
   within,
 } from "@/test-utils"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import * as mitxonline from "api/mitxonline-test-utils"
 import NiceModal from "@ebay/nice-modal-react"
 import type { Order } from "@mitodl/mitxonline-api-axios/v0"
@@ -45,13 +45,7 @@ const openDialog = async ({
 
 /** The refund request POSTs the dialog actually made. */
 const submittedRequests = () =>
-  jest
-    .mocked(makeRequest)
-    .mock.calls.map(([request]) => request)
-    .filter(
-      ({ method, url }) =>
-        method === "post" && url === mitxonline.urls.orders.refundRequests(),
-    )
+  requests({ method: "post", url: mitxonline.urls.orders.refundRequests() })
 
 describe("RefundRequestDialog, inside the refund window", () => {
   test("names the course, the amount, and how it will be refunded", async () => {
@@ -122,7 +116,7 @@ describe("RefundRequestDialog, inside the refund window", () => {
     )
 
     within(dialog).getByText("Please select a reason for your refund request.")
-    expect(submittedRequests()).toHaveLength(0)
+    expect(submittedRequests()).not.toHaveBeenMade()
   })
 
   test("will not submit without consent", async () => {
@@ -136,7 +130,7 @@ describe("RefundRequestDialog, inside the refund window", () => {
     )
 
     within(dialog).getByText("Please acknowledge this before continuing.")
-    expect(submittedRequests()).toHaveLength(0)
+    expect(submittedRequests()).not.toHaveBeenMade()
   })
 
   test("'Other' asks for details, and insists on them", async () => {
@@ -153,7 +147,7 @@ describe("RefundRequestDialog, inside the refund window", () => {
     )
 
     within(dialog).getByText("Please tell us why you're requesting a refund.")
-    expect(submittedRequests()).toHaveLength(0)
+    expect(submittedRequests()).not.toHaveBeenMade()
 
     await user.type(details, "  Bought the wrong thing  ")
     await user.click(
@@ -295,7 +289,7 @@ describe("RefundRequestDialog, after the refund window", () => {
     )
 
     within(dialog).getByText("Please tell us why you're requesting a refund.")
-    expect(submittedRequests()).toHaveLength(0)
+    expect(submittedRequests()).not.toHaveBeenMade()
   })
 })
 

@@ -16,26 +16,22 @@ import {
 } from "./index"
 import { learningResourceKeys } from "./queries"
 import { learningPathKeys } from "../learningPaths/queries"
-import { setMockResponse, urls, makeRequest } from "../../test-utils"
+import { setMockResponse, urls, requests } from "../../test-utils"
 import * as factories from "../../test-utils/factories"
 import { UseQueryResult, useQuery } from "@tanstack/react-query"
 
 const factory = factories.learningResources
 
 /**
- * Assert that `hook` queries the API with the correct `url`, `method`, and
- * exposes the API's data.
+ * Assert that `hook` GETs `url` and exposes the API's data.
  */
 const assertApiCalled = async (
   result: { current: UseQueryResult },
   url: string,
-  method: string,
   data: unknown,
 ) => {
   await waitFor(() => expect(result.current.isLoading).toBe(false))
-  expect(makeRequest).toHaveBeenCalledWith(
-    expect.objectContaining({ method: method.toLowerCase(), url }),
-  )
+  expect(requests({ method: "get", url })).toHaveBeenMade()
   expect(result.current.data).toEqual(data)
 }
 
@@ -49,7 +45,7 @@ describe("useLearningResourcesList", () => {
       setMockResponse.get(url, data)
       const useTestHook = () => useLearningResourcesList(params)
       const { result } = renderHook(useTestHook, { wrapper })
-      await assertApiCalled(result, url, "GET", data)
+      await assertApiCalled(result, url, data)
     },
   )
 })
@@ -76,12 +72,12 @@ describe("useLearningResourceByReadableId", () => {
     )
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "get",
         url: expect.stringContaining("readable_id=course-v1%3AMITx%2BTEST"),
       }),
-    )
+    ).toHaveBeenMade()
     expect(result.current.data).toEqual(data)
   })
 
@@ -95,7 +91,7 @@ describe("useLearningResourceByReadableId", () => {
       { wrapper },
     )
 
-    expect(makeRequest).not.toHaveBeenCalled()
+    expect(requests()).not.toHaveBeenMade()
     expect(result.current.fetchStatus).toBe("idle")
     expect(result.current.isPending).toBe(true)
   })
@@ -112,7 +108,7 @@ describe("useLearningResourcesRetrieve", () => {
     const useTestHook = () => useLearningResourcesDetail(params.id)
     const { result } = renderHook(useTestHook, { wrapper })
 
-    await assertApiCalled(result, url, "GET", data)
+    await assertApiCalled(result, url, data)
   })
 })
 
@@ -144,7 +140,7 @@ describe("useLearningResourceTopics", () => {
       const useTestHook = () => useLearningResourceTopics(params)
       const { result } = renderHook(useTestHook, { wrapper })
 
-      await assertApiCalled(result, url, "GET", data)
+      await assertApiCalled(result, url, data)
     },
   )
 })
@@ -215,6 +211,6 @@ describe.each<{
     setMockResponse.get(url, expected)
     const { wrapper } = setupReactQueryTest()
     const { result } = renderHook(useList, { wrapper })
-    await assertApiCalled(result, url, "GET", expected)
+    await assertApiCalled(result, url, expected)
   })
 })

@@ -1,7 +1,7 @@
 import React from "react"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { setMockResponse, factories, urls, makeRequest } from "api/test-utils"
+import { setMockResponse, factories, urls, requests } from "api/test-utils"
 import { renderWithProviders } from "@/test-utils"
 import { WebsiteContentActionsMenu } from "./WebsiteContentActionsMenu"
 
@@ -67,9 +67,7 @@ describe("WebsiteContentActionsMenu", () => {
     )
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "patch" }),
-      )
+      expect(requests({ method: "patch" })).toHaveBeenMade()
     })
 
     const dialog = screen.getByRole("dialog")

@@ -9,7 +9,7 @@ import {
   within,
 } from "@/test-utils"
 import * as mitxonline from "api/mitxonline-test-utils"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import { faker } from "@faker-js/faker/locale/en"
 import { UnenrolledCourseCard } from "./UnenrolledCourseCard"
 import { setupCoursePricing } from "./test-utils"
@@ -86,15 +86,15 @@ describe("UnenrolledCourseCard — resuming enrollment after the compliance gate
     await user.click(within(dialog).getByRole("button", { name: "Submit" }))
 
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: enrollmentUrl,
           body: expect.objectContaining({
             program_id: "program-v1:MITx+DEDP",
           }),
         }),
-      ),
+      ).toHaveBeenMade(),
     )
   })
 })

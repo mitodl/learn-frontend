@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@/test-utils"
 import { allowConsoleErrors } from "ol-test-utilities"
-import { setMockResponse, factories, urls, makeRequest } from "api/test-utils"
+import { setMockResponse, factories, urls, requests } from "api/test-utils"
 import { WebsiteContentDraftListingPage } from "./WebsiteContentDraftListingPage"
 
 const setupEditor = () => {
@@ -58,11 +58,11 @@ test("does not request drafts for a non-editor", async () => {
 
   await waitFor(() => expect(onError).toHaveBeenCalled())
   // The API answers a non-editor's request for drafts with a 403.
-  expect(makeRequest).not.toHaveBeenCalledWith(
-    expect.objectContaining({
+  expect(
+    requests({
       url: expect.stringContaining("/api/v1/website_content/"),
     }),
-  )
+  ).not.toHaveBeenMade()
 })
 
 describe("WebsiteContentDraftListingPage delete", () => {
@@ -93,12 +93,12 @@ describe("WebsiteContentDraftListingPage delete", () => {
     await user.click(confirm)
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "delete",
           url: urls.websiteContent.details(draft.id),
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 

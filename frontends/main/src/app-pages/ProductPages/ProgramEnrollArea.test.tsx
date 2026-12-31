@@ -6,7 +6,7 @@ import {
   waitFor,
   setMockResponse,
 } from "@/test-utils"
-import { factories, makeRequest, urls } from "api/test-utils"
+import { factories, urls, requests } from "api/test-utils"
 import {
   factories as mitxFactories,
   urls as mitxUrls,
@@ -471,11 +471,11 @@ describe("ProgramEnrollArea — a quote that fails", () => {
     renderWithProviders(<ProgramEnrollArea program={program} />)
 
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           url: mitxUrls.products.userPricingDetail(product.id),
         }),
-      ),
+      ).toHaveBeenMade(),
     )
     await screen.findByRole("button", { name: "Enroll in Program" })
     screen.getByRole("heading", { name: "Certificate Track", level: 3 })

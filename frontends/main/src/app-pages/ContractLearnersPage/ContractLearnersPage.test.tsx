@@ -1,7 +1,7 @@
 import React from "react"
 import { renderWithProviders, screen, user, within } from "@/test-utils"
 import { act, fireEvent, waitFor } from "@testing-library/react"
-import { makeRequest, setMockResponse } from "api/test-utils"
+import { requests, setMockResponse } from "api/test-utils"
 import {
   factories as mitxFactories,
   urls as mitxUrls,
@@ -667,9 +667,9 @@ describe("ContractLearnersPage", () => {
       expect(within(bob).getAllByText(", not enrolled")).toHaveLength(2)
       await screen.findByText("2 of 28 learners")
 
-      const learnerRequests = makeRequest.mock.calls
-        .map(([{ url }]) => new URL(url, "http://localhost"))
-        .filter(({ pathname }) => pathname.split("/").includes("learners"))
+      const learnerRequests = requests().filter(({ path }) =>
+        path.split("/").includes("learners"),
+      )
       expect(learnerRequests.length).toBeGreaterThan(0)
       expect(
         learnerRequests.some(({ searchParams }) =>
@@ -677,10 +677,8 @@ describe("ContractLearnersPage", () => {
         ),
       ).toBe(false)
       expect(
-        makeRequest.mock.calls.some(([{ url }]) =>
-          url.includes("learner-progress"),
-        ),
-      ).toBe(false)
+        requests({ url: expect.stringContaining("learner-progress") }),
+      ).not.toHaveBeenMade()
     })
 
     test("puts each learner's entry under its course, whichever run it shows", async () => {
@@ -1670,11 +1668,10 @@ describe("ContractLearnersPage", () => {
       expect(statusField()).not.toHaveAccessibleDescription()
       expect(statusField()).toHaveTextContent("Completed")
       expect(location.current.search).toBe("?status=passed")
-      const gridStatuses = makeRequest.mock.calls
-        .map(([{ url }]) => new URL(url, "http://localhost"))
+      const gridStatuses = requests()
         .filter(
-          ({ pathname, searchParams }) =>
-            pathname.split("/").includes("learners") &&
+          ({ path, searchParams }) =>
+            path.split("/").includes("learners") &&
             searchParams.get("limit") === String(GRID_PAGE_SIZE),
         )
         .map(({ searchParams }) => searchParams.getAll("completion_status"))
@@ -1766,10 +1763,8 @@ describe("ContractLearnersPage", () => {
       await screen.findByText("Quiet Learner")
       expect(location.current.search).toBe("?status=in_progress_inactive")
       expect(
-        makeRequest.mock.calls.some(([{ url }]) =>
-          url.includes("needs_attention"),
-        ),
-      ).toBe(false)
+        requests({ url: expect.stringContaining("needs_attention") }),
+      ).not.toHaveBeenMade()
     })
 
     /**

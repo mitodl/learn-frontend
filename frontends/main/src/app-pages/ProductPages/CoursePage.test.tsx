@@ -17,9 +17,9 @@ import type {
 } from "@mitodl/mitxonline-api-axios/v2"
 import {
   setMockResponse,
-  makeRequest,
   urls as learnUrls,
   factories as learnFactories,
+  requests,
 } from "api/test-utils"
 import {
   renderWithProviders,
@@ -302,11 +302,11 @@ describe("CoursePage", () => {
     ).not.toBeInTheDocument()
     const outlineCoursewareId = getOutlineCoursewareId(course)
     invariant(outlineCoursewareId)
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         url: mitxUrls.courses.courseOutline(outlineCoursewareId),
       }),
-    )
+    ).not.toHaveBeenMade()
   })
 
   test("Course content section shows metadata inline", async () => {
@@ -702,14 +702,12 @@ describe("CoursePage", () => {
             mitxonlineLegacyUrl("/switch-session/?next=/cart/&basket_id=1"),
           )
         })
-        const basketCreates = jest
-          .mocked(makeRequest)
-          .mock.calls.filter(
-            ([req]) =>
-              req.method === "post" &&
-              req.url === mitxUrls.baskets.createFromProduct(product.id),
-          )
-        expect(basketCreates).toHaveLength(1)
+        expect(
+          requests({
+            method: "post",
+            url: mitxUrls.baskets.createFromProduct(product.id),
+          }),
+        ).toHaveBeenMadeTimes(1)
         replaceState.mockRestore()
       })
 

@@ -1,4 +1,5 @@
 import { mockAxiosFactory, assertMockAdapterInstalled } from "./mockAxios"
+import { requestMatchers } from "./requestMatchers"
 import { configureApiClients } from "../runtime"
 
 // Wrapped in `() => …` to defer the identifier lookup past TDZ — jest.mock
@@ -6,6 +7,8 @@ import { configureApiClients } from "../runtime"
 // evaluate the (still-unbound) reference at registration time.
 // https://jestjs.io/docs/es6-class-mocks#calling-jestmock-with-the-module-factory-parameter
 jest.mock("axios", () => mockAxiosFactory())
+
+expect.extend(requestMatchers)
 
 beforeEach(() => {
   assertMockAdapterInstalled()

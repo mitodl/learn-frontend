@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@/test-utils"
-import { makeRequest, setMockResponse, urls } from "api/test-utils"
+import { setMockResponse, urls, requests } from "api/test-utils"
 import { testimonials as factories } from "api/test-utils/factories"
 import type { Attestation } from "api/v0"
 import SupportPage from "./SupportPage"
@@ -263,12 +263,12 @@ describe("SupportPage", () => {
     test("fetches the testimonial at the featured position", async () => {
       renderWithProviders(<SupportPage />)
       await findQuote()
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "get",
           url: urls.testimonials.list(FEATURED_TESTIMONIAL_PARAMS),
         }),
-      )
+      ).toHaveBeenMade()
     })
 
     test("shows a placeholder while the testimonial loads", async () => {

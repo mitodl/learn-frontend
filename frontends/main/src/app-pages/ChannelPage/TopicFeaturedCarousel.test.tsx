@@ -1,6 +1,6 @@
 import React from "react"
 import { screen, waitFor } from "@testing-library/react"
-import { factories, setMockResponse, urls, makeRequest } from "api/test-utils"
+import { factories, setMockResponse, urls, requests } from "api/test-utils"
 import { renderWithProviders } from "@/test-utils"
 import { ChannelTypeEnum } from "api/v0"
 import TopicFeaturedCarousel, { FEATURED_COUNT } from "./TopicFeaturedCarousel"
@@ -76,9 +76,7 @@ describe("TopicFeaturedCarousel", () => {
 
     expect(screen.queryByText("Featured")).toBe(null)
     await waitFor(() => {
-      expect(makeRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({ method: "get" }),
-      )
+      expect(requests({ method: "get" })).not.toHaveBeenMade()
     })
   })
 
@@ -97,13 +95,13 @@ describe("TopicFeaturedCarousel", () => {
     /* Four are on screen at desktop width; the rest are what the arrows page
        through, so the request has to cover more than one screenful. */
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           url: expect.stringContaining(
             `/channels/type/topic/${CHANNEL_NAME}/featured/`,
           ),
         }),
-      )
+      ).toHaveBeenMade()
     })
     expect(FEATURED_COUNT).toBeGreaterThan(4)
   })

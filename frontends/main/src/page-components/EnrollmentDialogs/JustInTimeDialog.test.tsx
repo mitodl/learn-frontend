@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@/test-utils"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import {
   urls as mitxUrls,
   factories as mitxFactories,
@@ -74,12 +74,7 @@ const chooseOption = async (control: HTMLElement, optionName: string) => {
 }
 
 const patchCalls = () =>
-  jest
-    .mocked(makeRequest)
-    .mock.calls.map(([request]) => request)
-    .filter(
-      ({ method, url }) => method === "patch" && url === mitxUrls.userMe.get(),
-    )
+  requests({ method: "patch", url: mitxUrls.userMe.get() })
 
 describe("JustInTimeDialog", () => {
   test("picks up rejected fields when shown again while still mounted", async () => {
@@ -213,7 +208,7 @@ describe("JustInTimeDialog", () => {
     expect(textbox(dialog, "Last Name")).not.toHaveAccessibleDescription()
     expect(dialog).toBeInTheDocument()
     expect(retry).toHaveBeenCalledTimes(1)
-    expect(patchCalls()).toHaveLength(1)
+    expect(patchCalls()).toHaveBeenMadeTimes(1)
 
     await user.clear(zipCode)
     await user.type(zipCode, "02140")
@@ -221,7 +216,7 @@ describe("JustInTimeDialog", () => {
 
     await expect(result).resolves.toBe(true)
     expect(retry).toHaveBeenCalledTimes(2)
-    expect(patchCalls()).toHaveLength(2)
+    expect(patchCalls()).toHaveBeenMadeTimes(2)
   })
 
   test("stays busy while a retry is in flight, even after the saved profile reloads", async () => {
@@ -357,7 +352,7 @@ describe("JustInTimeDialog", () => {
     await user.clear(postalCode)
     await user.type(postalCode, "SW1A 1AA")
     await user.click(within(dialog).getByRole("button", { name: "Submit" }))
-    await waitFor(() => expect(patchCalls()).toHaveLength(1))
+    await waitFor(() => expect(patchCalls()).toHaveBeenMadeTimes(1))
     expect(patchCalls()[0].body).toEqual(
       expect.objectContaining({
         legal_address: expect.objectContaining({
@@ -592,7 +587,7 @@ describe("JustInTimeDialog", () => {
         getDescriptionFor(combobox(dialog, "Year of Birth")),
       ).toHaveTextContent("Year of birth is required")
 
-      expect(patchCalls()).toHaveLength(0)
+      expect(patchCalls()).not.toHaveBeenMade()
     })
 
     test("moves focus to the first field needing attention", async () => {
@@ -620,7 +615,7 @@ describe("JustInTimeDialog", () => {
       expect(
         getDescriptionFor(textbox(dialog, "First Name")),
       ).toHaveTextContent("First name is required")
-      expect(patchCalls()).toHaveLength(0)
+      expect(patchCalls()).not.toHaveBeenMade()
     })
 
     test("postal code is neither shown nor required outside the US and Canada", async () => {
@@ -643,7 +638,7 @@ describe("JustInTimeDialog", () => {
 
       await user.click(within(dialog).getByRole("button", { name: "Submit" }))
 
-      await waitFor(() => expect(patchCalls()).toHaveLength(1))
+      await waitFor(() => expect(patchCalls()).toHaveBeenMadeTimes(1))
     })
   })
 
@@ -667,7 +662,7 @@ describe("JustInTimeDialog", () => {
 
       await user.click(within(dialog).getByRole("button", { name: "Submit" }))
 
-      await waitFor(() => expect(patchCalls()).toHaveLength(1))
+      await waitFor(() => expect(patchCalls()).toHaveBeenMadeTimes(1))
       expect(patchCalls()[0].body).toEqual({
         legal_address: {
           first_name: "Ada",
@@ -763,7 +758,7 @@ describe("JustInTimeDialog", () => {
 
       await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
 
-      expect(patchCalls()).toHaveLength(0)
+      expect(patchCalls()).not.toHaveBeenMade()
       await waitFor(() =>
         expect(
           screen.queryByRole("dialog", { name: "Just a Few More Details" }),

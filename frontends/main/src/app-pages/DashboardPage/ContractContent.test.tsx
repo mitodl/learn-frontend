@@ -7,7 +7,7 @@ import {
   user,
 } from "@/test-utils"
 import ContractContent from "./ContractContent"
-import { makeRequest, setMockResponse } from "api/test-utils"
+import { setMockResponse, requests } from "api/test-utils"
 import { urls, factories } from "api/mitxonline-test-utils"
 import {
   createCoursesWithContractRuns,
@@ -2594,9 +2594,7 @@ describe("ContractContent data consent", () => {
     expect(
       screen.getByRole("button", { name: "Agree and continue" }),
     ).toHaveAttribute("aria-disabled", "true")
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "post" }),
-    )
+    expect(requests({ method: "post" })).not.toHaveBeenMade()
   })
 
   test("Agree records true, closes the dialog, and enables the cards", async () => {
@@ -2622,13 +2620,13 @@ describe("ContractContent data consent", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     })
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "post",
         url: urls.b2b.dataConsent(contract.id),
         body: { consented: true },
       }),
-    )
+    ).toHaveBeenMade()
     const buttons = await startButtons()
     expect(buttons.some((button) => !button.hasAttribute("disabled"))).toBe(
       true,

@@ -7,7 +7,7 @@ import {
 } from "@/test-utils"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { makeBrowserQueryClient } from "@/app/getQueryClient"
-import { makeRequest, urls, factories } from "api/test-utils"
+import { urls, factories, requests } from "api/test-utils"
 import {
   factories as mitxFactories,
   urls as mitxUrls,
@@ -213,11 +213,11 @@ describe("useProgramEnrollment — auth gating", () => {
 
     await waitFor(() => expect(result.current.isStatusLoading).toBe(false))
 
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         url: expect.stringContaining("/api/v3/program_enrollments/"),
       }),
-    )
+    ).not.toHaveBeenMade()
     expect(result.current.state.status).toBe("options")
   })
 })
@@ -349,21 +349,19 @@ describe("useProgramEnrollment — actions", () => {
     )
 
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: mitxUrls.baskets.createFromProduct(product.id),
         }),
-      ),
+      ).toHaveBeenMade(),
     )
-    const basketCreates = jest
-      .mocked(makeRequest)
-      .mock.calls.filter(
-        ([req]) =>
-          req.method === "post" &&
-          req.url === mitxUrls.baskets.createFromProduct(product.id),
-      )
-    expect(basketCreates).toHaveLength(1)
+    expect(
+      requests({
+        method: "post",
+        url: mitxUrls.baskets.createFromProduct(product.id),
+      }),
+    ).toHaveBeenMadeTimes(1)
     expect(replaceState).toHaveBeenCalledTimes(1)
     expect(new URL(String(replaceState.mock.calls[0][2])).search).toBe("")
     replaceState.mockRestore()
@@ -412,12 +410,12 @@ describe("useProgramEnrollment — actions", () => {
     await queryClient.refetchQueries()
 
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: mitxUrls.baskets.createFromProduct(product.id),
         }),
-      ),
+      ).toHaveBeenMade(),
     )
     expect(replaceState).toHaveBeenCalledTimes(1)
     replaceState.mockRestore()
@@ -449,13 +447,13 @@ describe("useProgramEnrollment — actions", () => {
     free.onClick!(fakeClickEvent())
 
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: mitxUrls.programEnrollments.enrollmentsListV3(),
           body: { program_id: program.id },
         }),
-      ),
+      ).toHaveBeenMade(),
     )
 
     await waitFor(() =>
@@ -495,12 +493,8 @@ describe("useProgramEnrollment — actions", () => {
     paid.onClick!(fakeClickEvent())
 
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "delete", url: clearUrl }),
-      ),
+      expect(requests({ method: "delete", url: clearUrl })).toHaveBeenMade(),
     )
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "post", url: basketUrl }),
-    )
+    expect(requests({ method: "post", url: basketUrl })).toHaveBeenMade()
   })
 })

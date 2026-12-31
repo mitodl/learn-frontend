@@ -7,7 +7,7 @@
 import React from "react"
 import { screen, waitFor, fireEvent, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { setMockResponse, factories, urls, makeRequest } from "api/test-utils"
+import { setMockResponse, factories, urls, requests } from "api/test-utils"
 import { NewsEditor } from "./NewsEditor"
 import type { WebsiteContent } from "api/v1"
 import type { JSONContent } from "@tiptap/react"
@@ -176,16 +176,18 @@ describe("NewsEditor - Content Editing and Saving", () => {
       await userEvent.click(updateButton)
       await confirmPublish()
 
-      expect(makeRequest).toHaveBeenCalledWith({
-        method: "patch",
-        url: urls.websiteContent.details(article.id),
-        body: expect.objectContaining({
-          content: updatedArticle.content,
-          is_published: true,
-          title: updatedArticle.title,
-          author_name: "",
+      expect(
+        requests({
+          method: "patch",
+          url: urls.websiteContent.details(article.id),
+          body: expect.objectContaining({
+            content: updatedArticle.content,
+            is_published: true,
+            title: updatedArticle.title,
+            author_name: "",
+          }),
         }),
-      })
+      ).toHaveBeenMade()
 
       expect(mockOnSave).toHaveBeenCalled()
     })
@@ -284,16 +286,18 @@ describe("NewsEditor - Content Editing and Saving", () => {
       await userEvent.click(updateButton)
       await confirmPublish()
 
-      expect(makeRequest).toHaveBeenCalledWith({
-        method: "patch",
-        url: urls.websiteContent.details(article.id),
-        body: expect.objectContaining({
-          content: updatedArticle.content,
-          is_published: true,
-          title: updatedArticle.title,
-          author_name: "",
+      expect(
+        requests({
+          method: "patch",
+          url: urls.websiteContent.details(article.id),
+          body: expect.objectContaining({
+            content: updatedArticle.content,
+            is_published: true,
+            title: updatedArticle.title,
+            author_name: "",
+          }),
         }),
-      })
+      ).toHaveBeenMade()
     })
   })
 
@@ -468,14 +472,16 @@ describe("NewsEditor - Content Editing and Saving", () => {
 
       await waitFor(
         () => {
-          expect(makeRequest).toHaveBeenCalledWith({
-            method: "patch",
-            url: urls.websiteContent.details(newsItem.id),
-            body: expect.objectContaining({
-              is_published: false,
-              author_name: "",
+          expect(
+            requests({
+              method: "patch",
+              url: urls.websiteContent.details(newsItem.id),
+              body: expect.objectContaining({
+                is_published: false,
+                author_name: "",
+              }),
             }),
-          })
+          ).toHaveBeenMade()
         },
         { timeout: 6000 },
       )
@@ -609,43 +615,45 @@ describe("NewsEditor - Content Editing and Saving", () => {
 
       await waitFor(
         () => {
-          expect(makeRequest).toHaveBeenCalledWith({
-            method: "post",
-            url: urls.websiteContent.list(),
-            body: expect.objectContaining({
-              title: "My Article",
-              author_name: "",
-              content: {
-                type: "doc",
-                content: [
-                  {
-                    type: "banner",
-                    content: [
-                      {
-                        type: "heading",
-                        attrs: { level: 1, textAlign: null },
-                        content: [{ type: "text", text: "My Article" }],
-                      },
-                      {
-                        type: "paragraph",
-                        attrs: {
-                          textAlign: null,
+          expect(
+            requests({
+              method: "post",
+              url: urls.websiteContent.list(),
+              body: expect.objectContaining({
+                title: "My Article",
+                author_name: "",
+                content: {
+                  type: "doc",
+                  content: [
+                    {
+                      type: "banner",
+                      content: [
+                        {
+                          type: "heading",
+                          attrs: { level: 1, textAlign: null },
+                          content: [{ type: "text", text: "My Article" }],
                         },
-                      },
-                    ],
-                  },
-                  { type: "byline", attrs: { authorName: null } },
-                  {
-                    type: "paragraph",
-                    attrs: {
-                      textAlign: null,
+                        {
+                          type: "paragraph",
+                          attrs: {
+                            textAlign: null,
+                          },
+                        },
+                      ],
                     },
-                  },
-                ],
-              },
-              is_published: true,
+                    { type: "byline", attrs: { authorName: null } },
+                    {
+                      type: "paragraph",
+                      attrs: {
+                        textAlign: null,
+                      },
+                    },
+                  ],
+                },
+                is_published: true,
+              }),
             }),
-          })
+          ).toHaveBeenMade()
         },
         { timeout: 5000 },
       )
@@ -1845,15 +1853,15 @@ describe("NewsEditor - shared content controls", () => {
      * never shown.
      */
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: {
             seo_title_override: "News for search",
             seo_description_override: "What this is about.",
           },
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 
@@ -1937,8 +1945,8 @@ describe("NewsEditor - shared content controls", () => {
     )
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "patch",
           body: expect.objectContaining({
             is_published: true,
@@ -1946,7 +1954,7 @@ describe("NewsEditor - shared content controls", () => {
             seo_description_override: "A short summary for search results.",
           }),
         }),
-      )
+      ).toHaveBeenMade()
     })
   }, 30000)
 })

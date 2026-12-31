@@ -5,7 +5,7 @@ import {
   setMockResponse,
   waitFor,
 } from "@/test-utils"
-import { makeRequest, urls } from "api/test-utils"
+import { urls, requests } from "api/test-utils"
 import { urls as b2bUrls, factories } from "api/mitxonline-test-utils"
 import {
   enrollmentAlertErrorUrl,
@@ -94,9 +94,7 @@ describe("EnrollmentCodePage", () => {
     })
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: attachUrl }),
-      )
+      expect(requests({ method: "post", url: attachUrl })).toHaveBeenMade()
     })
 
     await waitFor(() => {
@@ -126,9 +124,7 @@ describe("EnrollmentCodePage", () => {
     })
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: attachUrl }),
-      )
+      expect(requests({ method: "post", url: attachUrl })).toHaveBeenMade()
     })
 
     await waitFor(() => {
@@ -150,9 +146,7 @@ describe("EnrollmentCodePage", () => {
     })
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post", url: attachUrl }),
-      )
+      expect(requests({ method: "post", url: attachUrl })).toHaveBeenMade()
     })
 
     await waitFor(() => {

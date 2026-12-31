@@ -6,7 +6,7 @@ import {
   user,
   waitFor,
 } from "@/test-utils"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import mockRouter from "next-router-mock"
 import { contractView, DASHBOARD_HOME } from "@/common/urls"
 import { DashboardAnnouncer } from "../DashboardAnnouncer"
@@ -540,13 +540,13 @@ describe("OrganizationCards", () => {
       expect(
         screen.getByText("Consent recorded. Opening Consent Contract."),
       ).toBeInTheDocument()
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: mitxOnlineUrls.b2b.dataConsent(contract.id),
           body: { consented: true },
         }),
-      )
+      ).toHaveBeenMade()
     })
 
     it("stays on dashboard home after cancelling, without recording a response", async () => {
@@ -558,9 +558,7 @@ describe("OrganizationCards", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
       )
       expect(mockRouter.asPath).toBe(DASHBOARD_HOME)
-      expect(makeRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post" }),
-      )
+      expect(requests({ method: "post" })).not.toHaveBeenMade()
     })
   })
 })

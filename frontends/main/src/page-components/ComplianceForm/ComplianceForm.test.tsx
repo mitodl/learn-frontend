@@ -6,7 +6,7 @@ import {
   user,
   waitFor,
 } from "@/test-utils"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import {
   urls as mitxUrls,
   factories as mitxFactories,
@@ -51,12 +51,7 @@ const setupCompleteUser = () => {
 }
 
 const patchCalls = () =>
-  jest
-    .mocked(makeRequest)
-    .mock.calls.map(([request]) => request)
-    .filter(
-      ({ method, url }) => method === "patch" && url === mitxUrls.userMe.get(),
-    )
+  requests({ method: "patch", url: mitxUrls.userMe.get() })
 
 const waitForProfile = () =>
   waitFor(() =>
@@ -73,7 +68,7 @@ describe("useComplianceForm", () => {
     await user.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
-    expect(patchCalls()).toHaveLength(1)
+    expect(patchCalls()).toHaveBeenMadeTimes(1)
     const address = mitxUser.legal_address
     expect(patchCalls()[0].body).toEqual({
       legal_address: {

@@ -7,7 +7,7 @@
 import React from "react"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { setMockResponse, factories, urls, makeRequest } from "api/test-utils"
+import { setMockResponse, factories, urls, requests } from "api/test-utils"
 import type { JSONContent } from "@tiptap/react"
 import { WebsiteContentEditPage } from "./WebsiteContentEditPage"
 import { websiteContentEditView } from "@/common/urls"
@@ -85,11 +85,10 @@ const detailUrl = (id: number) => urls.websiteContent.detailRetrieve(String(id))
 
 /** How many times the page's detail endpoint has been fetched. */
 const detailFetchCount = (id: number) =>
-  makeRequest.mock.calls.filter(
-    (call) =>
-      call[0]?.method === "get" &&
-      String(call[0]?.url).includes(`/website_content/detail/${id}/`),
-  ).length
+  requests({
+    method: "get",
+    url: expect.stringContaining(`/website_content/detail/${id}/`),
+  }).length
 
 const setup = async (id: number, autosaveDelayMs = AUTOSAVE_OFF) => {
   const user = factories.user.user({
@@ -188,9 +187,7 @@ describe("WebsiteContentEditPage navigation", () => {
     )
     await waitFor(
       () => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({ method: "patch" }),
-        )
+        expect(requests({ method: "patch" })).toHaveBeenMade()
       },
       { timeout: 6000 },
     )
@@ -233,9 +230,7 @@ describe("WebsiteContentEditPage type mismatch", () => {
         ),
       )
       expect(screen.queryByTestId("editor")).toBeNull()
-      expect(makeRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({ method: "patch" }),
-      )
+      expect(requests({ method: "patch" })).not.toHaveBeenMade()
     },
   )
 })

@@ -27,7 +27,7 @@ import {
 } from "@/test-utils"
 import { ProgramEnrollmentDisplay } from "./ProgramEnrollmentDisplay"
 import * as mitxonline from "api/mitxonline-test-utils"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import {
   PAID_PROGRAM_ENROLLMENT_MODES,
   setupOrderHistory,
@@ -1776,13 +1776,13 @@ describe("ProgramEnrollmentDisplay", () => {
       await user.click(startButton)
 
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "post",
             url: childCourseEnrollmentEndpoint,
             body: [parentProgramEnrollment.program.readable_id],
           }),
-        )
+        ).toHaveBeenMade()
       })
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -1824,8 +1824,8 @@ describe("ProgramEnrollmentDisplay", () => {
       await user.click(startButton)
 
       await waitFor(() => {
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "post",
             url: moduleCourseEnrollmentEndpoint,
             body: [
@@ -1833,7 +1833,7 @@ describe("ProgramEnrollmentDisplay", () => {
               parentProgramEnrollment.program.readable_id,
             ],
           }),
-        )
+        ).toHaveBeenMade()
       })
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -2009,13 +2009,13 @@ describe("ProgramEnrollmentDisplay", () => {
     await user.click(upgradeLink)
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: moduleCourseEnrollmentEndpoint,
           body: [programAsCourse.readable_id],
         }),
-      )
+      ).toHaveBeenMade()
     })
   })
 
@@ -2134,12 +2134,12 @@ describe("ProgramEnrollmentDisplay", () => {
     await user.click(upgradeLink)
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: enrollmentEndpoint,
         }),
-      )
+      ).toHaveBeenMade()
     })
 
     expect(
@@ -2498,13 +2498,13 @@ describe("ProgramEnrollmentDisplay with program tracks", () => {
     trackId: number,
     heading: string,
   ) => {
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "patch",
         url: mitxonline.urls.programEnrollments.programEnrollment(programId),
         body: { track: trackId },
       }),
-    )
+    ).toHaveBeenMade()
     const trackHeading = await screen.findByRole("heading", { name: heading })
     // The button that opened the dialog is gone, so focus moves to the heading.
     await waitFor(() => expect(trackHeading).toHaveFocus())

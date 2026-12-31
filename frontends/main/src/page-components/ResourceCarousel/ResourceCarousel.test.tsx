@@ -10,10 +10,9 @@ import {
   user,
   waitFor,
 } from "@/test-utils"
-import { factories, setMockResponse, makeRequest, urls } from "api/test-utils"
+import { factories, setMockResponse, urls, requests } from "api/test-utils"
 import { ResourceCardView } from "@/page-components/ResourceCardView/ResourceCardView"
 import { ControlledPromise, allowConsoleErrors } from "ol-test-utilities"
-import invariant from "tiny-invariant"
 import { PostHogEvents } from "@/common/constants"
 import { capturePostHog } from "@/common/analytics/posthog"
 
@@ -78,10 +77,7 @@ describe("ResourceCarousel", () => {
       size: "small",
     },
   ]
-  const searchRequested = () =>
-    makeRequest.mock.calls.some(([args]) =>
-      args.url.includes(urls.search.resources()),
-    )
+  const searchRequests = () => requests({ path: urls.search.resources() })
 
   it("Shows loading state then renders results from the correct endpoint with expected props", async () => {
     const config: ResourceCarouselProps["config"] = [
@@ -123,7 +119,7 @@ describe("ResourceCarousel", () => {
     await screen.findByText(resources.list.results[1].title)
     await screen.findByText(resources.list.results[2].title)
     expectLastProps(jest.mocked(ResourceCardView), { size: "small" })
-    expect(searchRequested()).toBe(false)
+    expect(searchRequests()).not.toHaveBeenMade()
 
     // fireEvent, not user.click: user.click hovers and focuses the tab before
     // clicking, and either one prefetches it, so the tab would load without
@@ -148,7 +144,7 @@ describe("ResourceCarousel", () => {
 
     await screen.findByText(resources.list.results[0].title)
     fireEvent.click(screen.getByRole("tab", { name: "Search" }))
-    await waitFor(() => expect(searchRequested()).toBe(true))
+    await waitFor(() => expect(searchRequests()).toHaveBeenMade())
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
     expect(screen.getByRole("tab", { name: "Search" })).toHaveAttribute(
       "aria-selected",
@@ -170,12 +166,8 @@ describe("ResourceCarousel", () => {
 
     await waitFor(() =>
       expect(
-        jest
-          .mocked(makeRequest)
-          .mock.calls.some(([args]) =>
-            args.url.includes(urls.learningResources.list()),
-          ),
-      ).toBe(true),
+        requests({ path: urls.learningResources.list() }),
+      ).toHaveBeenMade(),
     )
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
     fireEvent.click(screen.getByRole("tab", { name: "Search" }))
@@ -193,10 +185,10 @@ describe("ResourceCarousel", () => {
 
     await screen.findByText(resources.list.results[0].title)
     const tabs = screen.getAllByRole("tab")
-    expect(searchRequested()).toBe(false)
+    expect(searchRequests()).not.toHaveBeenMade()
 
     await interact(tabs[1])
-    await waitFor(() => expect(searchRequested()).toBe(true))
+    await waitFor(() => expect(searchRequests()).toHaveBeenMade())
     expect(tabs[0]).toHaveAttribute("aria-selected", "true")
   })
 
@@ -225,16 +217,16 @@ describe("ResourceCarousel", () => {
         return new Promise((resolve) => setTimeout(resolve, 0))
       })
 
-      const carouselCall = expect.objectContaining({
+      const carouselRequests = requests({
         method: "get",
-        url: expect.stringContaining(urls.search.resources()),
+        path: urls.search.resources(),
       })
       if (isLoading) {
         // Other requests (e.g. useUserMe from ResourceCard) may fire, but the
         // carousel endpoint specifically should not.
-        expect(makeRequest).not.toHaveBeenCalledWith(carouselCall)
+        expect(carouselRequests).not.toHaveBeenMade()
       } else {
-        expect(makeRequest).toHaveBeenCalledWith(carouselCall)
+        expect(carouselRequests).toHaveBeenMade()
       }
     },
   )
@@ -297,22 +289,14 @@ describe("ResourceCarousel", () => {
         config={config}
       />,
     )
+    const listRequests = () =>
+      requests({ method: "get", path: urls.learningResources.list() })
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
-          method: "get",
-          url: expect.stringContaining(urls.learningResources.list()),
-        }),
-      )
+      expect(listRequests()).toHaveBeenMade()
     })
-    const call = makeRequest.mock.calls.find(([args]) => {
-      return args.url.includes(urls.learningResources.list())
-    })
-    const url = call?.[0].url
-    invariant(url)
-    const urlParams = new URLSearchParams(url.split("?")[1])
-    expect(urlParams.getAll("resource_type")).toEqual(["course", "program"])
-    expect(urlParams.get("professional")).toEqual("true")
+    const { searchParams } = listRequests()[0]
+    expect(searchParams.getAll("resource_type")).toEqual(["course", "program"])
+    expect(searchParams.get("professional")).toEqual("true")
   })
 
   it.each([

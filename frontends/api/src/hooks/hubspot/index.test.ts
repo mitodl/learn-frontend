@@ -2,7 +2,7 @@ import { renderHook, waitFor } from "@testing-library/react"
 import type { UseQueryResult } from "@tanstack/react-query"
 
 import { setupReactQueryTest } from "../test-utils"
-import { setMockResponse, urls, makeRequest } from "../../test-utils"
+import { setMockResponse, urls, requests } from "../../test-utils"
 import {
   useHubspotFormDetail,
   useHubspotFormSubmit,
@@ -38,13 +38,10 @@ const formFactory = (
 const assertApiCalled = async (
   result: { current: UseQueryResult<HubspotFormDetailResponse | undefined> },
   url: string,
-  method: string,
   data: unknown,
 ) => {
   await waitFor(() => expect(result.current.isLoading).toBe(false))
-  expect(makeRequest).toHaveBeenCalledWith(
-    expect.objectContaining({ method: method.toLowerCase(), url }),
-  )
+  expect(requests({ method: "get", url })).toHaveBeenMade()
   expect(result.current.data).toEqual(data)
 }
 
@@ -59,7 +56,7 @@ describe("useHubspotFormDetail", () => {
     const useTestHook = () => useHubspotFormDetail(params)
     const { result } = renderHook(useTestHook, { wrapper })
 
-    await assertApiCalled(result, url, "GET", data)
+    await assertApiCalled(result, url, data)
   })
 })
 
@@ -81,14 +78,16 @@ describe("useHubspotFormSubmit", () => {
     result.current.mutate({ formId, fields, pageUri })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(makeRequest).toHaveBeenCalledWith({
-      method: "post",
-      url,
-      body: expect.objectContaining({
-        fields,
-        page_uri: pageUri,
+    expect(
+      requests({
+        method: "post",
+        url,
+        body: expect.objectContaining({
+          fields,
+          page_uri: pageUri,
+        }),
       }),
-    })
+    ).toHaveBeenMade()
     expect(result.current.data).toEqual(response)
   })
 
@@ -110,14 +109,16 @@ describe("useHubspotFormSubmit", () => {
     result.current.mutate({ formId, fields })
 
     await waitFor(() => {
-      expect(makeRequest).toHaveBeenCalledWith({
-        method: "post",
-        url,
-        body: expect.objectContaining({
-          fields,
-          page_uri: "http://localhost/programs/test-program",
+      expect(
+        requests({
+          method: "post",
+          url,
+          body: expect.objectContaining({
+            fields,
+            page_uri: "http://localhost/programs/test-program",
+          }),
         }),
-      })
+      ).toHaveBeenMade()
     })
     expect(result.current.data).toEqual(response)
   })
@@ -150,11 +151,9 @@ describe("useHubspotFormSubmit", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
     // Verify context properties were captured
-    const call = makeRequest.mock.calls.find(
-      ([args]) => args.method === "post" && args.url === url,
-    )
-    expect(call).toBeDefined()
-    const requestBody = call![0].body
+    const submissions = requests({ method: "post", url })
+    expect(submissions).toHaveBeenMade()
+    const requestBody = submissions[0].body
 
     const body = requestBody
     if (!isHubspotSubmitBody(body)) {
@@ -186,10 +185,9 @@ describe("useHubspotFormSubmit", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
-    const call = makeRequest.mock.calls.find(
-      ([args]) => args.method === "post" && args.url === url,
-    )
-    const requestBody = call![0].body
+    const submissions = requests({ method: "post", url })
+    expect(submissions).toHaveBeenMade()
+    const requestBody = submissions[0].body
 
     if (!isHubspotSubmitBody(requestBody)) {
       throw new Error("Request body does not match expected shape")
@@ -232,10 +230,9 @@ describe("useHubspotFormSubmit", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
-    const call = makeRequest.mock.calls.find(
-      ([args]) => args.method === "post" && args.url === url,
-    )
-    const requestBody = call![0].body
+    const submissions = requests({ method: "post", url })
+    expect(submissions).toHaveBeenMade()
+    const requestBody = submissions[0].body
 
     if (!isHubspotSubmitBody(requestBody)) {
       throw new Error("Request body does not match expected shape")

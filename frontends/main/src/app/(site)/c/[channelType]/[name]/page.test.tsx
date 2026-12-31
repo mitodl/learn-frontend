@@ -1,4 +1,4 @@
-import { factories, makeRequest, setMockResponse, urls } from "api/test-utils"
+import { factories, requests, setMockResponse, urls } from "api/test-utils"
 import { ChannelTypeEnum } from "api/v0"
 import Page from "./page"
 import { getServerFlags } from "@/common/serverFeatureFlags"
@@ -53,9 +53,6 @@ const setupChannel = (channelType: ChannelTypeEnum = ChannelTypeEnum.Topic) => {
   return channel
 }
 
-const calledWith = (base: string) =>
-  makeRequest.mock.calls.some(([args]) => args.url.startsWith(base))
-
 beforeEach(() => {
   mockGetServerFlags.mockResolvedValue({})
 })
@@ -75,8 +72,8 @@ test("prefetches vector results by default", async () => {
     searchParams: Promise.resolve({ q: "test" }),
   })
 
-  expect(calledWith(urls.search.vectorResources())).toBe(true)
-  expect(calledWith(urls.search.resources())).toBe(false)
+  expect(requests({ path: urls.search.vectorResources() })).toHaveBeenMade()
+  expect(requests({ path: urls.search.resources() })).not.toHaveBeenMade()
 })
 
 test("keeps the channel's constant search params in the vector prefetch", async () => {
@@ -90,10 +87,9 @@ test("keeps the channel's constant search params in the vector prefetch", async 
     searchParams: Promise.resolve({ q: "test" }),
   })
 
-  const vectorCall = makeRequest.mock.calls.find(([args]) =>
-    args.url.startsWith(urls.search.vectorResources()),
-  )
-  const searchParams = new URL(vectorCall?.[0].url ?? "").searchParams
+  const vectorRequests = requests({ path: urls.search.vectorResources() })
+  expect(vectorRequests).toHaveBeenMade()
+  const { searchParams } = vectorRequests[0]
   expect(searchParams.get("hybrid_search")).toBe("true")
   expect(searchParams.get("q")).toBe("test")
   // The channel's own filter must survive; user-selected facets are applied
@@ -112,8 +108,8 @@ test("prefetches OpenSearch results when vector_search is disabled", async () =>
     searchParams: Promise.resolve({ q: "test", vector_search: "false" }),
   })
 
-  expect(calledWith(urls.search.resources())).toBe(true)
-  expect(calledWith(urls.search.vectorResources())).toBe(false)
+  expect(requests({ path: urls.search.resources() })).toHaveBeenMade()
+  expect(requests({ path: urls.search.vectorResources() })).not.toHaveBeenMade()
 })
 
 test("prefetches OpenSearch results when the env kill switch is set", async () => {
@@ -128,8 +124,8 @@ test("prefetches OpenSearch results when the env kill switch is set", async () =
     searchParams: Promise.resolve({ q: "test" }),
   })
 
-  expect(calledWith(urls.search.resources())).toBe(true)
-  expect(calledWith(urls.search.vectorResources())).toBe(false)
+  expect(requests({ path: urls.search.resources() })).toHaveBeenMade()
+  expect(requests({ path: urls.search.vectorResources() })).not.toHaveBeenMade()
 })
 
 test("prefetches OpenSearch results when the server's disable-hybrid-search flag is on", async () => {
@@ -146,19 +142,15 @@ test("prefetches OpenSearch results when the server's disable-hybrid-search flag
     searchParams: Promise.resolve({ q: "test" }),
   })
 
-  expect(calledWith(urls.search.resources())).toBe(true)
-  expect(calledWith(urls.search.vectorResources())).toBe(false)
+  expect(requests({ path: urls.search.resources() })).toHaveBeenMade()
+  expect(requests({ path: urls.search.vectorResources() })).not.toHaveBeenMade()
 })
 
 /** The resource_type_group values of each vector search prefetched. */
 const prefetchedGroups = () =>
-  makeRequest.mock.calls
-    .filter(([args]) => args.url.startsWith(urls.search.vectorResources()))
-    .map(([args]) =>
-      new URL(args.url, "http://mit.edu").searchParams.getAll(
-        "resource_type_group",
-      ),
-    )
+  requests({ path: urls.search.vectorResources() }).map((request) =>
+    request.searchParams.getAll("resource_type_group"),
+  )
 
 test.each([ChannelTypeEnum.Topic, ChannelTypeEnum.Department])(
   "a bare %s URL prefetches only the courses and programs it opens on",
@@ -203,8 +195,10 @@ test("a department prefetches its own featured row", async () => {
   })
 
   expect(
-    calledWith(urls.channels.featured(channel.channel_type, channel.name)),
-  ).toBe(true)
+    requests({
+      path: urls.channels.featured(channel.channel_type, channel.name),
+    }),
+  ).toHaveBeenMade()
 })
 
 test("other channels prefetch only the unfiltered search", async () => {

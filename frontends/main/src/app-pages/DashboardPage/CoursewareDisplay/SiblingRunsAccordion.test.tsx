@@ -8,7 +8,7 @@ import {
   within,
 } from "@/test-utils"
 import * as mitxonline from "api/mitxonline-test-utils"
-import { makeRequest } from "api/test-utils"
+import { requests } from "api/test-utils"
 import { faker } from "@faker-js/faker/locale/en"
 import moment from "moment"
 import { SiblingRunsPanel, SiblingRunsToggle } from "./SiblingRunsAccordion"
@@ -641,19 +641,19 @@ describe("per-run context menus", () => {
     })
     await user.click(within(dialog).getByRole("button", { name: "Unenroll" }))
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "delete",
         url: mitxonline.urls.enrollment.courseEnrollment(sibling.id),
       }),
-    )
+    ).toHaveBeenMade()
     // The whole point: the card's displayed run is left alone.
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "delete",
         url: mitxonline.urls.enrollment.courseEnrollment(enrollment.id),
       }),
-    )
+    ).not.toHaveBeenMade()
   })
 
   /**
@@ -724,18 +724,18 @@ describe("per-run context menus", () => {
       within(dialog).getByRole("button", { name: "Save Settings" }),
     )
 
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         method: "patch",
         url: mitxonline.urls.enrollment.courseEnrollment(sibling.id),
       }),
-    )
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    ).toHaveBeenMade()
+    expect(
+      requests({
         method: "patch",
         url: mitxonline.urls.enrollment.courseEnrollment(enrollment.id),
       }),
-    )
+    ).not.toHaveBeenMade()
   })
 
   test("an undated sibling row names its run by tag, in the menu and the dialog", async () => {

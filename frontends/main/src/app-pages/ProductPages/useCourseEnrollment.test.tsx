@@ -7,7 +7,7 @@ import {
 } from "@/test-utils"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { makeBrowserQueryClient } from "@/app/getQueryClient"
-import { makeRequest, urls, factories } from "api/test-utils"
+import { urls, factories, requests } from "api/test-utils"
 import {
   factories as mitxFactories,
   urls as mitxUrls,
@@ -308,11 +308,11 @@ describe("useCourseEnrollment — auth gating", () => {
 
     await waitFor(() => expect(result.current.isStatusLoading).toBe(false))
 
-    expect(makeRequest).not.toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(
+      requests({
         url: expect.stringContaining("/api/v3/enrollments/"),
       }),
-    )
+    ).not.toHaveBeenMade()
     // Anonymous user sees freeOnly options
     expect(result.current.state.status).toBe("options")
   })
@@ -411,13 +411,9 @@ describe("useCourseEnrollment — actions", () => {
     )
 
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "delete", url: clearUrl }),
-      ),
+      expect(requests({ method: "delete", url: clearUrl })).toHaveBeenMade(),
     )
-    expect(makeRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "post", url: basketUrl }),
-    )
+    expect(requests({ method: "post", url: basketUrl })).toHaveBeenMade()
   })
 
   test("free action -> audit POST {run_id} + redirect to dashboard success URL", async () => {
@@ -455,12 +451,12 @@ describe("useCourseEnrollment — actions", () => {
     expect(trackStartEnrollment).toHaveBeenCalledWith(course.title)
 
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: enrollUrl,
         }),
-      ),
+      ).toHaveBeenMade(),
     )
 
     await waitFor(() =>
@@ -507,12 +503,12 @@ describe("useCourseEnrollment — actions", () => {
     accessOption!.onClick!(fakeEvent)
 
     await waitFor(() =>
-      expect(makeRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(
+        requests({
           method: "post",
           url: enrollUrl,
         }),
-      ),
+      ).toHaveBeenMade(),
     )
 
     await waitFor(() =>
@@ -576,9 +572,7 @@ describe("useCourseEnrollment — actions", () => {
           pathname: "/courses/some-course",
         }),
       )
-      expect(makeRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({ method: "post" }),
-      )
+      expect(requests({ method: "post" })).not.toHaveBeenMade()
     },
   )
 
@@ -626,12 +620,12 @@ describe("useCourseEnrollment — actions", () => {
       )
 
       await waitFor(() =>
-        expect(makeRequest).toHaveBeenCalledWith(
-          expect.objectContaining({
+        expect(
+          requests({
             method: "post",
             url: mitxUrls.baskets.createFromProduct(marked.products![0].id),
           }),
-        ),
+        ).toHaveBeenMade(),
       )
       expect(replaceState).toHaveBeenCalledTimes(1)
       const cleaned = new URL(String(replaceState.mock.calls[0][2]))
@@ -690,14 +684,11 @@ describe("useCourseEnrollment — actions", () => {
       await waitFor(() => expect(replaceState).toHaveBeenCalledTimes(1))
       await waitFor(() =>
         expect(
-          jest
-            .mocked(makeRequest)
-            .mock.calls.filter(
-              ([req]) =>
-                req.method === "post" &&
-                req.url === mitxUrls.baskets.createFromProduct(product.id),
-            ),
-        ).toHaveLength(1),
+          requests({
+            method: "post",
+            url: mitxUrls.baskets.createFromProduct(product.id),
+          }),
+        ).toHaveBeenMadeTimes(1),
       )
     })
 
@@ -743,9 +734,7 @@ describe("useCourseEnrollment — actions", () => {
       )
 
       await waitFor(() => expect(replaceState).toHaveBeenCalledTimes(1))
-      expect(makeRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({ url: mitxUrls.baskets.clear() }),
-      )
+      expect(requests({ url: mitxUrls.baskets.clear() })).not.toHaveBeenMade()
     })
 
     test.each([
@@ -785,9 +774,7 @@ describe("useCourseEnrollment — actions", () => {
         )
 
         await waitFor(() => expect(replaceState).toHaveBeenCalledTimes(1))
-        expect(makeRequest).not.toHaveBeenCalledWith(
-          expect.objectContaining({ method: "post" }),
-        )
+        expect(requests({ method: "post" })).not.toHaveBeenMade()
         expect(window.localStorage.getItem("mitlearn.pendingEnrollment")).toBe(
           null,
         )
@@ -809,9 +796,7 @@ describe("useCourseEnrollment — actions", () => {
 
       await waitFor(() => expect(result.current.isStatusLoading).toBe(false))
       expect(replaceState).not.toHaveBeenCalled()
-      expect(makeRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({ url: mitxUrls.baskets.clear() }),
-      )
+      expect(requests({ url: mitxUrls.baskets.clear() })).not.toHaveBeenMade()
     })
   })
 

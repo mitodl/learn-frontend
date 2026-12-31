@@ -7,6 +7,7 @@ import {
   mockAxiosFactory,
   assertMockAdapterInstalled,
 } from "api/test-utils/mockAxios"
+import { requestMatchers } from "api/test-utils/requestMatchers"
 import preloadAll from "jest-next-dynamic-ts"
 import {
   dismissErrorToast,
@@ -18,6 +19,8 @@ import {
 // evaluate the (still-unbound) reference at registration time.
 // https://jestjs.io/docs/es6-class-mocks#calling-jestmock-with-the-module-factory-parameter
 jest.mock("axios", () => mockAxiosFactory())
+
+expect.extend(requestMatchers)
 
 const { configureApiClients } = jest.requireActual("api/runtime")
 
