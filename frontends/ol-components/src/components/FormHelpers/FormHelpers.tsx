@@ -35,9 +35,10 @@ const Container = styled.div<{ fullWidth?: boolean }>(({ fullWidth }) => [
     display: "inline-flex",
     flexDirection: "column",
     alignItems: "start",
-    "> *:not(:last-child)": {
-      marginBottom: "4px",
-    },
+    gap: "4px",
+    // The containing block for absolutely positioned children, so they stay
+    // inside the field and scroll with it.
+    position: "relative",
   },
   fullWidth && {
     width: "100%",
@@ -64,7 +65,7 @@ const ControlLabel: React.FC<ControlLabelProps> = ({
       component="label"
       htmlFor={htmlFor}
       variant="subtitle2"
-      sx={{ marginBottom: "4px", width: fullWidth ? "100%" : "auto" }}
+      sx={{ width: fullWidth ? "100%" : "auto" }}
     >
       {label}
       {required ? <Required aria-hidden="true">*</Required> : null}

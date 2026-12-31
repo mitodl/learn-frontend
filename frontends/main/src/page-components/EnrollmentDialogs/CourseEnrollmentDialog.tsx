@@ -46,9 +46,9 @@ interface CourseEnrollmentDialogProps {
 }
 
 const StyledSimpleSelectField = styled(SimpleSelectField)(({ theme }) => ({
+  gap: "8px",
   "&&& label": {
     ...theme.typography.subtitle1,
-    marginBottom: "8px",
   },
 })) as typeof SimpleSelectField
 
