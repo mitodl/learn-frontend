@@ -48,9 +48,7 @@ import {
   ocwLearnPageView,
 } from "@/common/urls"
 import { parentPodcastIds, videoPlaylistIds } from "@/common/slugs"
-import { FeatureFlags } from "@/common/feature_flags"
 import { externalLinkProps } from "@/common/utils"
-import { useFeatureFlag } from "@/common/useFeatureFlag"
 
 const NEXT_PUBLIC_ORIGIN = env("NEXT_PUBLIC_ORIGIN")
 
@@ -319,14 +317,7 @@ const appendUtmParams = (url?: string | null, resourceTitle?: string) => {
   }
 }
 
-const getResourceUrl = (
-  resource: LearningResource,
-  {
-    ocwProductPages,
-  }: {
-    ocwProductPages?: boolean
-  },
-) => {
+const getResourceUrl = (resource: LearningResource) => {
   if (
     resource.resource_type === ResourceTypeEnum.VideoPlaylist ||
     resource.resource_type === ResourceTypeEnum.Podcast
@@ -354,11 +345,7 @@ const getResourceUrl = (
     }
   }
 
-  if (
-    ocwProductPages &&
-    resource.platform?.code === PlatformEnum.Ocw &&
-    resource.url
-  ) {
+  if (resource.platform?.code === PlatformEnum.Ocw && resource.url) {
     return ocwLearnPageView(resource.url)
   }
 
@@ -388,7 +375,6 @@ const CallToActionSection = ({
 }) => {
   const [shareExpanded, setShareExpanded] = useState(false)
   const [copyText, setCopyText] = useState("Copy Link")
-  const ocwProductPages = useFeatureFlag(FeatureFlags.OcwProductPages)
 
   if (hide) {
     return null
@@ -414,12 +400,7 @@ const CallToActionSection = ({
   const bookmarkLabel = "Bookmark"
   const shareLabel = "Share"
   const socialIconSize = 18
-  const url = appendUtmParams(
-    getResourceUrl(resource, {
-      ocwProductPages,
-    }),
-    resource.title,
-  )
+  const url = appendUtmParams(getResourceUrl(resource), resource.title)
 
   return (
     <CallToAction data-testid="drawer-cta">

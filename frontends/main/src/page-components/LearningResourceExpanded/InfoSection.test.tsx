@@ -14,13 +14,6 @@ import {
 } from "api"
 import { factories } from "api/test-utils"
 import { faker } from "@faker-js/faker/locale/en"
-import { useFeatureFlag } from "@/common/useFeatureFlag"
-import { FeatureFlags } from "@/common/feature_flags"
-import { ocwLearnPageView } from "@/common/urls"
-
-jest.mock("@/common/useFeatureFlag")
-
-const mockedUseFeatureFlag = jest.mocked(useFeatureFlag)
 
 // This is a pipe followed by a zero-width space
 const SEPARATOR = "|​"
@@ -42,10 +35,6 @@ const formatTestDate = (isoDate: string): string => {
   }
   return date.toLocaleDateString("en-US", options)
 }
-
-beforeEach(() => {
-  mockedUseFeatureFlag.mockReturnValue(false)
-})
 
 describe("Learning resource info section pricing", () => {
   test("Free course, no certificate", () => {
@@ -463,24 +452,7 @@ describe("Learning resource info section parent course", () => {
     expect(within(section).queryByText("Parent Course:")).toBeNull()
   })
 
-  test.each([
-    {
-      caseName:
-        "uses original parent course URL when OCW product pages flag is disabled",
-      ocwProductPagesEnabled: false,
-      expectedHref: (url: string) => url,
-    },
-    {
-      caseName:
-        "uses OCW Learn parent course URL when OCW product pages flag is enabled",
-      ocwProductPagesEnabled: true,
-      expectedHref: (url: string) => ocwLearnPageView(url),
-    },
-  ])("$caseName", ({ ocwProductPagesEnabled, expectedHref }) => {
-    mockedUseFeatureFlag.mockImplementation(
-      (flag) => ocwProductPagesEnabled && flag === FeatureFlags.OcwProductPages,
-    )
-
+  test("Links an OCW parent course to its Learn page", () => {
     const resource = factories.learningResources.resource({
       resource_type: ResourceTypeEnum.Document,
       platform: {
@@ -501,11 +473,10 @@ describe("Learning resource info section parent course", () => {
     const link = screen.getByRole("link", {
       name: "TEST-101: Test Course Title",
     })
-    invariant(resource.url)
-    expect(link).toHaveAttribute("href", expectedHref(resource.url))
+    expect(link).toHaveAttribute("href", "/courses/o/test-course")
   })
 
-  test("Links a video playlist to its parent course URL", () => {
+  test("Links a video playlist's parent course to its Learn page", () => {
     const resource = factories.learningResources.videoPlaylist({
       video_playlist: {
         parent_title: "Test Course Title",
@@ -521,10 +492,7 @@ describe("Learning resource info section parent course", () => {
     const link = screen.getByRole("link", {
       name: "TEST-101: Test Course Title",
     })
-    expect(link).toHaveAttribute(
-      "href",
-      "https://ocw.mit.edu/courses/test-course",
-    )
+    expect(link).toHaveAttribute("href", "/courses/o/test-course")
   })
 })
 
