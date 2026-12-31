@@ -915,6 +915,7 @@ const SearchDisplay: React.FC<SearchDisplayProps> = ({
   const activeTab = findActiveTab(
     tabs,
     searchParams.getAll("resource_type_group"),
+    searchParams.get("professional"),
   )
 
   const allParams = useMemo(() => {

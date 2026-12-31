@@ -370,8 +370,8 @@ export const SEARCH_VIDEOS = querifiedSearchUrl({
 export const EXPLORE = "/explore"
 /** Learn: free courses. */
 export const LEARN = SEARCH_FREE_COURSE
-/** Earn: certificates and credentials. */
-export const EARN = SEARCH_CERTIFICATE
+/** Earn: the Earn page, behind the home-page-redesign flag. */
+export const EARN = "/earn"
 
 export const LOGIN = `${MITOL_API_BASE_URL}/login`
 export const LOGOUT = `${MITOL_API_BASE_URL}/logout/`

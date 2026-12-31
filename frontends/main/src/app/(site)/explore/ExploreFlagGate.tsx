@@ -7,8 +7,8 @@ import { useFeatureFlagsSettled } from "@/common/useFeatureFlagsSettled"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
 
 /**
- * The Explore page while the home page redesign is on, since only the
- * redesign links to it; not found otherwise.
+ * The Explore and Earn pages while the home page redesign is on, since only
+ * the redesign links to them; not found otherwise.
  */
 const ExploreFlagGate: React.FC<{ children: React.ReactNode }> = ({
   children,

@@ -2,6 +2,7 @@ import React from "react"
 import { TabContext, TabPanel, styled } from "ol-components"
 import { TabButton, TabButtonList } from "@mitodl/smoot-design"
 import { ResourceTypeGroupEnum, LearningResourcesSearchResponse } from "api"
+import { splitsByProfessional } from "./tabConfigs"
 import type { TabConfig } from "./tabConfigs"
 
 const TabsList = styled(TabButtonList)(({ theme }) => ({
@@ -43,6 +44,41 @@ const tabCount = (
         0,
       )
     : undefined
+
+/** The `professional` facet's counts, by "true" and "false". */
+const professionalCounts = (aggregations?: Aggregations) =>
+  aggregations?.professional
+    ? Object.fromEntries(
+        aggregations.professional.map((b) => [b.key, b.doc_count]),
+      )
+    : null
+
+/**
+ * How many results a tab has. Tabs that split by `professional` count from
+ * that facet: All is both values, the others theirs.
+ */
+const countFor = (
+  tab: TabConfig,
+  tabs: TabConfig[],
+  aggregations?: Aggregations,
+) => {
+  if (splitsByProfessional(tabs)) {
+    const counts = professionalCounts(aggregations)
+    if (!counts) return undefined
+    return tab.professional === undefined
+      ? Object.values(counts).reduce((a, b) => a + b, 0)
+      : (counts[tab.professional] ?? 0)
+  }
+  if (tab.name === "all") {
+    return aggregations?.resource_type_group
+      ? aggregations.resource_type_group.reduce(
+          (count, bucket) => count + bucket.doc_count,
+          0,
+        )
+      : undefined
+  }
+  return tabCount(tab, resourceTypeGroupCounts(aggregations))
+}
 
 /**
  * The tab's name with how many results fall under it.
@@ -99,9 +135,23 @@ type ResourceTypeGroupTabsProps = {
  */
 const selectTab = (
   tab: TabConfig | undefined,
+  tabs: TabConfig[],
   setSearchParams: ResourceTypeGroupTabsProps["setSearchParams"],
   onTabChange?: () => void,
 ) => {
+  if (splitsByProfessional(tabs)) {
+    setSearchParams("professional", (prev) => {
+      const next = new URLSearchParams(prev)
+      if (tab?.professional) {
+        next.set("professional", tab.professional)
+      } else {
+        next.delete("professional")
+      }
+      return next
+    })
+    onTabChange?.()
+    return
+  }
   setSearchParams("resource_type_group", (prev) => {
     const next = new URLSearchParams(prev)
     if (prev.getAll("resource_type_group").includes("learning_material")) {
@@ -134,27 +184,20 @@ const ResourceTypeGroupTabList: React.FC<ResourceTypeGroupTabsProps> = ({
   className,
   bareCounts = false,
 }) => {
-  const counts = resourceTypeGroupCounts(aggregations)
-  const allCount = aggregations?.resource_type_group
-    ? (aggregations.resource_type_group || []).reduce((count, bucket) => {
-        count = count + bucket.doc_count
-        return count
-      }, 0)
-    : undefined
-
   return (
     <TabsList
       className={className}
       onChange={(_e, value) => {
         selectTab(
           tabs.find((t) => t.name === value),
+          tabs,
           setSearchParams,
           onTabChange,
         )
       }}
     >
       {tabs.map((t) => {
-        const count = t.name === "all" ? allCount : tabCount(t, counts)
+        const count = countFor(t, tabs, aggregations)
         return (
           <TabButton
             style={{ minWidth: t.minWidth }}
@@ -191,8 +234,11 @@ let pendingFocusId: string | null = null
 const ResourceTypeGroupChecklist: React.FC<
   ResourceTypeGroupTabsProps & { activeTabName: string }
 > = ({ tabs, aggregations, setSearchParams, onTabChange, activeTabName }) => {
-  const counts = resourceTypeGroupCounts(aggregations)
-  const choices = tabs.filter((tab) => tab.resource_type_groups.length > 0)
+  const choices = tabs.filter((tab) =>
+    splitsByProfessional(tabs)
+      ? tab.professional !== undefined
+      : tab.resource_type_groups.length > 0,
+  )
 
   /**
    * Put focus back on the box that was just ticked.
@@ -246,6 +292,7 @@ const ResourceTypeGroupChecklist: React.FC<
                 pendingFocusId = id
                 selectTab(
                   checked ? tabs.find((t) => t.defaultTab) : tab,
+                  tabs,
                   setSearchParams,
                   onTabChange,
                 )
@@ -253,7 +300,9 @@ const ResourceTypeGroupChecklist: React.FC<
             />
             <label htmlFor={id} className="facet-label">
               <span className="facet-text">{tab.label}</span>
-              <span className="facet-count">{tabCount(tab, counts) ?? 0}</span>
+              <span className="facet-count">
+                {countFor(tab, tabs, aggregations) ?? 0}
+              </span>
             </label>
           </div>
         )

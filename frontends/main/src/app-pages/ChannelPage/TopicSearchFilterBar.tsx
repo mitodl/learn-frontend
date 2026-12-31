@@ -196,9 +196,9 @@ const certificationLabel = (value: string) =>
   getCertificationTypeName(value) || value
 
 /**
- * Resource Category's values, which unlike the other two facets' are not a
- * fixed set: there is no enum of them, so what the search came back with is
- * the list. A value the reader has already ticked is added back, because a
+ * Resource Category's and Topic's values, which unlike the other facets' are
+ * not a fixed set: there is no enum of them, so what the search came back with
+ * is the list. A value the reader has already ticked is added back, because a
  * search it narrows to nothing returns no bucket for it, and this menu is the
  * only place it can be unticked.
  */
@@ -207,7 +207,24 @@ const resourceCategoryValues = (
   selected: string[],
 ) => [...new Set([...Object.keys(counts ?? {}), ...selected])]
 
+/** The controls the bar can draw, in the order they are drawn. */
+type FilterBarFacet =
+  "topic" | "delivery" | "certification_type" | "resource_category" | "free"
+
+const TOPIC_PAGE_FACETS: FilterBarFacet[] = [
+  "delivery",
+  "certification_type",
+  "resource_category",
+  "free",
+]
+
 type TopicSearchFilterBarProps = {
+  /** Which controls to draw. Defaults to the topic page's. */
+  facets?: FilterBarFacet[]
+  /** The Free checkbox's label, such as the Earn page's "Free to audit". */
+  freeLabel?: string
+  /** Adds how many results are free to the Free label: "Free to audit (68)". */
+  showFreeCount?: boolean
   currentText: string
   setCurrentText: (text: string) => void
   setCurrentTextAndQuery: (text: string) => void
@@ -236,6 +253,9 @@ type TopicSearchFilterBarProps = {
 }
 
 const TopicSearchFilterBar: React.FC<TopicSearchFilterBarProps> = ({
+  facets = TOPIC_PAGE_FACETS,
+  freeLabel = "Free",
+  showFreeCount = false,
   currentText,
   setCurrentText,
   setCurrentTextAndQuery,
@@ -246,6 +266,8 @@ const TopicSearchFilterBar: React.FC<TopicSearchFilterBarProps> = ({
   aggregations,
   resourceTypeGroup,
 }) => {
+  const topic = params.topic ?? []
+  const topicCounts = countsFor(aggregations, "topic")
   const delivery = params.delivery ?? []
   const certification = params.certification_type ?? []
   const resourceCategory = params.resource_category ?? []
@@ -263,6 +285,12 @@ const TopicSearchFilterBar: React.FC<TopicSearchFilterBarProps> = ({
   const freeCounts = countsFor(aggregations, "free")
   const showFree = !freeCounts || (freeCounts["true"] ?? 0) > 0 || isFree
 
+  const topicOptions = facetOptions(
+    resourceCategoryValues(topicCounts, topic).sort(),
+    (value) => value,
+    topic,
+    topicCounts,
+  )
   const deliveryOptions = facetOptions(
     DELIVERY_VALUES,
     deliveryLabel,
@@ -292,7 +320,24 @@ const TopicSearchFilterBar: React.FC<TopicSearchFilterBarProps> = ({
    * offer, so narrowing to nothing never takes away the control that did it.
    */
   const controls = [
-    deliveryOptions.length > 0 ? (
+    facets.includes("topic") && topicOptions.length > 0 ? (
+      <FacetSelect
+        key="topic"
+        size="small"
+        name="topic"
+        aria-label={facetName("Topic", topic)}
+        value={topic}
+        multiple
+        renderValue={() => facetLabel("Topic", topic)}
+        MenuProps={FACET_MENU_PROPS}
+        options={topicOptions}
+        onChange={(event) => {
+          setParamValue("topic", event.target.value as string[])
+          setPage(1)
+        }}
+      />
+    ) : null,
+    facets.includes("delivery") && deliveryOptions.length > 0 ? (
       <FacetSelect
         key="delivery"
         size="small"
@@ -309,7 +354,7 @@ const TopicSearchFilterBar: React.FC<TopicSearchFilterBarProps> = ({
         }}
       />
     ) : null,
-    certificationOptions.length > 0 ? (
+    facets.includes("certification_type") && certificationOptions.length > 0 ? (
       <FacetSelect
         key="certification_type"
         size="small"
@@ -326,7 +371,9 @@ const TopicSearchFilterBar: React.FC<TopicSearchFilterBarProps> = ({
         }}
       />
     ) : null,
-    showResourceCategory && resourceCategoryOptions.length > 0 ? (
+    facets.includes("resource_category") &&
+    showResourceCategory &&
+    resourceCategoryOptions.length > 0 ? (
       <FacetSelect
         key="resource_category"
         size="small"
@@ -343,10 +390,14 @@ const TopicSearchFilterBar: React.FC<TopicSearchFilterBarProps> = ({
         }}
       />
     ) : null,
-    showFree ? (
+    facets.includes("free") && showFree ? (
       <FreeCheckbox
         key="free"
-        label="Free"
+        label={
+          showFreeCount && freeCounts
+            ? `${freeLabel} (${freeCounts["true"] ?? 0})`
+            : freeLabel
+        }
         checked={isFree}
         onChange={(event) => {
           toggleParamValue("free", "true", event.target.checked)
