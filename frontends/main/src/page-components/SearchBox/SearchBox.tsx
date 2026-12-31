@@ -70,6 +70,8 @@ const Root = styled.div(({ theme }) => ({
 type SearchBoxProps = {
   className?: string
   placeholder?: string
+  /** Filters the search starts with, such as the Earn page's certificates. */
+  searchParams?: Record<string, string | string[]>
 }
 
 /**
@@ -79,6 +81,7 @@ type SearchBoxProps = {
 const SearchBox: React.FC<SearchBoxProps> = ({
   className,
   placeholder = "What do you want to learn?",
+  searchParams,
 }) => {
   const [text, setText] = useState("")
   const router = useRouter()
@@ -92,7 +95,12 @@ const SearchBox: React.FC<SearchBoxProps> = ({
         onClear={() => setText("")}
         onSubmit={(event) => {
           const query = event.target.value.trim()
-          router.push(query ? querifiedSearchUrl({ q: query }) : SEARCH)
+          const params = new URLSearchParams()
+          for (const [key, value] of Object.entries(searchParams ?? {})) {
+            ;[value].flat().forEach((v) => params.append(key, v))
+          }
+          if (query) params.set("q", query)
+          router.push(params.toString() ? querifiedSearchUrl(params) : SEARCH)
         }}
         startAdornment={<SearchIcon aria-hidden />}
         submitIcon={<RiArrowRightLine aria-hidden />}

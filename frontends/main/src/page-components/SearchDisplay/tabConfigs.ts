@@ -30,7 +30,18 @@ type TabConfig = {
    * an ampersand that does not read as prose.
    */
   emptyNoun?: string
+  /**
+   * For tabs that split results by the `professional` filter rather than by
+   * resource type, such as the Earn page's Academic and Professional: the
+   * value this tab writes to the URL's `professional` param. Leave it out on
+   * the "All" tab of such a set, and on every resource type tab.
+   */
+  professional?: "true" | "false"
 }
+
+/** Whether these tabs split by the `professional` filter, not resource type. */
+const splitsByProfessional = (tabs: TabConfig[]) =>
+  tabs.some((t) => t.professional !== undefined)
 
 /**
  * Sorts by the next start date of a resource's upcoming runs. Nothing without
@@ -104,9 +115,17 @@ const TOPIC_TABS: TabConfig[] = [
  * both, the tab for the first value, as when tabs took only one: courses and
  * programs together in the URL open Courses where they have separate tabs.
  */
-const findActiveTab = (tabs: TabConfig[], urlGroups: string[]): TabConfig => {
+const findActiveTab = (
+  tabs: TabConfig[],
+  urlGroups: string[],
+  /** The URL's `professional` param, for tabs that split by it. */
+  urlProfessional?: string | null,
+): TabConfig => {
   const wanted = new Set(urlGroups)
   const fallback = tabs.find((t) => t.defaultTab) ?? tabs[0]
+  if (splitsByProfessional(tabs)) {
+    return tabs.find((t) => t.professional === urlProfessional) ?? fallback
+  }
   if (wanted.size === 0) {
     return fallback
   }
@@ -127,5 +146,5 @@ const findActiveTab = (tabs: TabConfig[], urlGroups: string[]): TabConfig => {
   )
 }
 
-export { TABS, TOPIC_TABS, UPCOMING_SORT, findActiveTab }
+export { TABS, TOPIC_TABS, UPCOMING_SORT, findActiveTab, splitsByProfessional }
 export type { TabConfig }
