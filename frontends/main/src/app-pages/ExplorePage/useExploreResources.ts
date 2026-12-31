@@ -183,6 +183,7 @@ const useExploreResources = () => {
   const watch = watchVideos.length
     ? watchVideos
     : take(notShown(v, [shownVideo]), [0, size(VIDEO_SLICES.watch)])
+  // Featured shows no shorts, so the newest shorts need not skip it.
   const shorts = watchShorts.length ? watchShorts : take(s, [0, SHORTS_COUNT])
   const listen = listenEpisodes.length
     ? listenEpisodes

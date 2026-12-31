@@ -17,7 +17,7 @@ import {
 export const EXPLORE_SLUGS = {
   /** A video, a reading and three podcast episodes. */
   featured: "explore-featured",
-  /** Four videos. */
+  /** Four videos for the cards; its shorts go to the shorts player. */
   watch: "explore-watch",
   /** Podcast episodes: one featured, five more. */
   listen: "explore-listen",

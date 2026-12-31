@@ -429,6 +429,27 @@ describe("useExploreResources", () => {
     expect(result.current.featured.video).toEqual(video)
   })
 
+  test("the newest shorts still fill the player when the Featured slot has a short", async () => {
+    const newest = makeNewest()
+    const newestShorts = [short(), short(), short()]
+    newest.videos = [...newestShorts, ...newest.videos]
+    setupApis({ slots: { featured: [newestShorts[1]] }, newest })
+
+    const { featured, shorts } = await loadExploreResources()
+
+    // Featured shows no shorts, so it falls back to the newest lecture.
+    expect(featured.video).toEqual(newest.videos[3])
+    expect(shorts).toEqual(newestShorts)
+  })
+
+  test("the shorts player is empty when there are no shorts at all", async () => {
+    setupApis()
+
+    const { shorts } = await loadExploreResources()
+
+    expect(shorts).toEqual([])
+  })
+
   test.each([500, 403])(
     "falls back to the newest resources when the slots request fails with %i",
     async (status) => {

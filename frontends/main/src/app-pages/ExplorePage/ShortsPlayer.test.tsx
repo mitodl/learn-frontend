@@ -6,22 +6,43 @@ import { VIDEO_SHORT_CATEGORY } from "@/common/constants"
 import ShortsPlayer, { descriptionParagraphs } from "./ShortsPlayer"
 import { skeletons } from "./exploreTestUtils"
 
+/** The stand-in video.js player handed to `onReady`. */
+const mockVjsPlayer = {
+  play: jest.fn(() => Promise.resolve()),
+  isDisposed: jest.fn(() => false),
+}
+
 /** video.js doesn't run in tests: a stand-in that shows what it was given. */
-jest.mock("@/page-components/VideoPlayer/VideoJsPlayer", () => ({
-  __esModule: true,
-  default: (props: {
-    sources: { src: string }[]
-    ariaLabel?: string
-    autoplay?: boolean
-  }) => (
-    <div
-      data-testid="video-player"
-      data-src={props.sources[0]?.src}
-      data-autoplay={String(!!props.autoplay)}
-      aria-label={props.ariaLabel}
-    />
-  ),
-}))
+jest.mock("@/page-components/VideoPlayer/VideoJsPlayer", () => {
+  const { useEffect } = jest.requireActual("react")
+  return {
+    __esModule: true,
+    default: function MockVideoJsPlayer(props: {
+      sources: { src: string; type: string }[]
+      ariaLabel?: string
+      autoplay?: boolean
+      onReady?: (player: typeof mockVjsPlayer) => void
+    }) {
+      useEffect(() => {
+        props.onReady?.(mockVjsPlayer)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [])
+      return (
+        <div
+          data-testid="video-player"
+          data-src={props.sources[0]?.src}
+          data-type={props.sources[0]?.type}
+          data-autoplay={String(!!props.autoplay)}
+          aria-label={props.ariaLabel}
+        />
+      )
+    },
+  }
+})
+
+beforeEach(() => {
+  mockVjsPlayer.play.mockClear()
+})
 
 let streamCount = 0
 const short = (overrides: Partial<VideoResource> = {}): VideoResource =>
@@ -107,6 +128,76 @@ describe("ShortsPlayer", () => {
     expect(screen.getByText("3 / 3")).toBeInTheDocument()
     expect(thumbnails()[2]).toHaveAttribute("aria-current", "true")
     expect(within(thumbnails()[2]).getByText("Playing")).toBeInTheDocument()
+  })
+
+  test("clicking the loaded short's thumbnail starts it", async () => {
+    const shorts = shortsList(3)
+    renderWithProviders(<ShortsPlayer shorts={shorts} isLoading={false} />)
+
+    await user.click(thumbnails()[0])
+
+    // Its player doesn't remount, so the click plays it directly.
+    expect(mockVjsPlayer.play).toHaveBeenCalledTimes(1)
+    expect(player()).toHaveAttribute("data-src", shorts[0].video?.streaming_url)
+  })
+
+  test("clicking another short's thumbnail loads it rather than playing the current one", async () => {
+    const shorts = shortsList(3)
+    renderWithProviders(<ShortsPlayer shorts={shorts} isLoading={false} />)
+
+    await user.click(thumbnails()[1])
+
+    expect(mockVjsPlayer.play).not.toHaveBeenCalled()
+    expect(player()).toHaveAttribute("data-src", shorts[1].video?.streaming_url)
+    expect(player()).toHaveAttribute("data-autoplay", "true")
+  })
+
+  test("keeps the picked short when a refreshed list gains a newer one", async () => {
+    const shorts = shortsList(3)
+    const { view } = renderWithProviders(
+      <ShortsPlayer shorts={shorts} isLoading={false} />,
+    )
+    await user.click(thumbnails()[1])
+
+    view.rerender(
+      <ShortsPlayer shorts={[short(), ...shorts]} isLoading={false} />,
+    )
+
+    expect(player()).toHaveAttribute("data-src", shorts[1].video?.streaming_url)
+    expect(screen.getByText("3 / 4")).toBeInTheDocument()
+  })
+
+  test("goes back to the first short, without playing it, when the picked one leaves the list", async () => {
+    const shorts = shortsList(3)
+    const { view } = renderWithProviders(
+      <ShortsPlayer shorts={shorts} isLoading={false} />,
+    )
+    await user.click(thumbnails()[2])
+
+    view.rerender(
+      <ShortsPlayer shorts={shorts.slice(0, 2)} isLoading={false} />,
+    )
+
+    expect(player()).toHaveAttribute("data-src", shorts[0].video?.streaming_url)
+    expect(player()).toHaveAttribute("data-autoplay", "false")
+    expect(screen.getByText("1 / 2")).toBeInTheDocument()
+  })
+
+  test.each([
+    ["https://example.com/a.m3u8", "application/x-mpegURL"],
+    ["https://example.com/a.mpd", "application/dash+xml"],
+    ["https://example.com/a.mp4", "video/mp4"],
+  ])("plays %s as %s", (url, type) => {
+    renderWithProviders(
+      <ShortsPlayer
+        shorts={[
+          short({ video: { streaming_url: url } } as Partial<VideoResource>),
+        ]}
+        isLoading={false}
+      />,
+    )
+
+    expect(player()).toHaveAttribute("data-type", type)
   })
 
   test("the arrows step through the shorts, each disabled at its end", async () => {

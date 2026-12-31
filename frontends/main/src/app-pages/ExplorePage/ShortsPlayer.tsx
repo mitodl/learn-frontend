@@ -1,12 +1,14 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
+import React, { useMemo, useRef, useState } from "react"
 import { Skeleton, styled } from "ol-components"
 import { ActionButton } from "@mitodl/smoot-design"
 import { RiArrowLeftLine, RiArrowRightLine } from "@remixicon/react"
 import { formatDurationClockTime } from "ol-utilities"
 import type { VideoResource } from "api"
+import type VjsPlayer from "video.js/dist/types/player"
 import VideoJsPlayer from "@/page-components/VideoPlayer/VideoJsPlayer"
+import { resolveVideoSources } from "@/page-components/VideoPlayer/videoSources"
 import { stripHtmlToPlainText } from "@/common/stripHtmlToPlainText"
 import { ShortImage } from "@/app-pages/VideoPlaylistCollectionPage/ShortsGrid"
 
@@ -187,25 +189,14 @@ export const descriptionParagraphs = (html: string): string[][] =>
     )
     .filter((lines) => lines.length > 0)
 
-const Player: React.FC<{ video: VideoResource; autoplay: boolean }> = ({
-  video,
-  autoplay,
-}) => {
+const Player: React.FC<{
+  video: VideoResource
+  autoplay: boolean
+  onReady: (player: VjsPlayer) => void
+}> = ({ video, autoplay, onReady }) => {
   const src = video.video?.streaming_url ?? undefined
-  const sources = useMemo(
-    () =>
-      src
-        ? [
-            {
-              src,
-              type: src.includes(".m3u8")
-                ? "application/x-mpegURL"
-                : "video/mp4",
-            },
-          ]
-        : [],
-    [src],
-  )
+  // The stream only: a short without one shows its thumbnail, not YouTube.
+  const sources = useMemo(() => resolveVideoSources(src, null, null), [src])
   if (!src) return <ShortImage video={video} sizes="400px" />
   return (
     <VideoJsPlayer
@@ -217,6 +208,7 @@ const Player: React.FC<{ video: VideoResource; autoplay: boolean }> = ({
       fluid={false}
       playsinline
       ariaLabel={video.title}
+      onReady={onReady}
     />
   )
 }
@@ -232,9 +224,12 @@ type ShortsPlayerProps = {
  * at a time.
  */
 const ShortsPlayer: React.FC<ShortsPlayerProps> = ({ shorts, isLoading }) => {
-  const [selected, setSelected] = useState(0)
+  // The selected short's id, not its position, so a refreshed list that
+  // gains or reorders shorts keeps the one being watched.
+  const [selectedId, setSelectedId] = useState<number | null>(null)
   // Only a short the user picks starts on its own; the first waits for Play.
   const [picked, setPicked] = useState(false)
+  const playerRef = useRef<VjsPlayer | null>(null)
   if (isLoading) {
     return (
       <Layout>
@@ -251,10 +246,17 @@ const ShortsPlayer: React.FC<ShortsPlayerProps> = ({ shorts, isLoading }) => {
     )
   }
   if (shorts.length === 0) return null
-  const index = Math.min(selected, shorts.length - 1)
+  const found = shorts.findIndex((s) => s.id === selectedId)
+  // If the selected short has left the list, start over without playing.
+  const index = Math.max(found, 0)
   const video = shorts[index]
   const select = (i: number) => {
-    setSelected(i)
+    const player = playerRef.current
+    if (i === index && player && !player.isDisposed()) {
+      // Already loaded: its player won't remount, so start it directly.
+      player.play()?.catch(() => {})
+    }
+    setSelectedId(shorts[i].id)
     setPicked(true)
   }
   const pageStart = Math.floor(index / SHORTS_PER_PAGE) * SHORTS_PER_PAGE
@@ -268,7 +270,14 @@ const ShortsPlayer: React.FC<ShortsPlayerProps> = ({ shorts, isLoading }) => {
           {index + 1} / {shorts.length}
         </Counter>
         {/* A new player per short, so each loads its own source. */}
-        <Player key={video.id} video={video} autoplay={picked} />
+        <Player
+          key={video.id}
+          video={video}
+          autoplay={picked && found !== -1}
+          onReady={(player) => {
+            playerRef.current = player
+          }}
+        />
       </Stage>
       <Side>
         <Details aria-live="polite">
