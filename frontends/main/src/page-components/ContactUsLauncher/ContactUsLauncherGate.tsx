@@ -4,14 +4,12 @@ import React from "react"
 import { ContactUsLauncher } from "@mitodl/smoot-design/contact-us"
 import { useUserMe } from "api/hooks/user"
 import { FeatureFlags } from "@/common/feature_flags"
-import { useFeatureFlagsSettled } from "@/common/useFeatureFlagsSettled"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
 import { isContactUsEnabled, getContactUsSettings } from "./contactUsConfig"
 
 const ContactUsLauncherGate: React.FC = () => {
   const enabled = useFeatureFlag(FeatureFlags.ContactUs)
-  const flagsSettled = useFeatureFlagsSettled()
-  const { data: user } = useUserMe()
+  const { data: user, isFetched } = useUserMe()
   const authed = user?.is_authenticated ? user : undefined
   const email = authed?.email
   const name = authed?.profile?.name
@@ -21,7 +19,10 @@ const ContactUsLauncherGate: React.FC = () => {
     [email, name, username],
   )
 
-  if (!flagsSettled || !enabled || !isContactUsEnabled()) {
+  // The launcher drops a signed-in learner's saved card if it mounts without
+  // their identity, so wait for /me to answer or fail. isError won't do: it
+  // resets on every refetch, which would unmount an open card.
+  if (!isFetched || !enabled || !isContactUsEnabled()) {
     return null
   }
 

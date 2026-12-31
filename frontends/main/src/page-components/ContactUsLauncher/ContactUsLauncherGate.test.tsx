@@ -1,21 +1,19 @@
 import React from "react"
-import { factories } from "api/test-utils"
-import { renderWithProviders, screen } from "@/test-utils"
+import { factories, setMockResponse, urls } from "api/test-utils"
+import { act, renderWithProviders, screen, waitFor } from "@/test-utils"
 import { useFeatureFlag } from "@/common/useFeatureFlag"
-import { useFeatureFlagsSettled } from "@/common/useFeatureFlagsSettled"
+import { FeatureFlagsSettledContext } from "@/common/useFeatureFlagsSettled"
+import { userQueries } from "api/hooks/user"
+import type { User } from "api/hooks/user"
 import { ContactUsLauncher } from "@mitodl/smoot-design/contact-us"
 import ContactUsLauncherGate from "./ContactUsLauncherGate"
 
-jest.mock("@/common/useFeatureFlagsSettled", () => ({
-  useFeatureFlagsSettled: jest.fn(),
-}))
 jest.mock("@/common/useFeatureFlag")
 jest.mock("@mitodl/smoot-design/contact-us", () => ({
   ContactUsLauncher: jest.fn(() => <div data-testid="launcher" />),
 }))
 
 const mockEnabled = jest.mocked(useFeatureFlag)
-const mockSettled = jest.mocked(useFeatureFlagsSettled)
 const mockLauncher = jest.mocked(ContactUsLauncher)
 
 const ENDPOINT = "https://learn-ai.test/http/support_agent/"
@@ -36,7 +34,6 @@ describe("ContactUsLauncherGate", () => {
   })
 
   test("renders the launcher and forwards the signed-in email, name and username", () => {
-    mockSettled.mockReturnValue(true)
     mockEnabled.mockReturnValue(true)
     renderWithProviders(<ContactUsLauncherGate />, {
       user: factories.user.user({
@@ -55,7 +52,6 @@ describe("ContactUsLauncherGate", () => {
   })
 
   test("omits the name and username when the learner has neither", () => {
-    mockSettled.mockReturnValue(true)
     mockEnabled.mockReturnValue(true)
     renderWithProviders(<ContactUsLauncherGate />, {
       user: factories.user.user({
@@ -71,7 +67,6 @@ describe("ContactUsLauncherGate", () => {
   })
 
   test("renders the launcher with no user_email for an anonymous learner", () => {
-    mockSettled.mockReturnValue(true)
     mockEnabled.mockReturnValue(true)
     renderWithProviders(<ContactUsLauncherGate />, {
       user: { is_authenticated: false },
@@ -82,17 +77,56 @@ describe("ContactUsLauncherGate", () => {
     ).toBeUndefined()
   })
 
-  test("renders nothing while flags have not settled", () => {
-    mockSettled.mockReturnValue(false)
-    mockEnabled.mockReturnValue(false)
-    renderWithProviders(<ContactUsLauncherGate />, {
-      user: { is_authenticated: false },
-    })
+  test("waits for the user, so the launcher never mounts as signed out first", async () => {
+    mockEnabled.mockReturnValue(true)
+    const me = Promise.withResolvers<User>()
+    setMockResponse.get(urls.userMe.get(), me.promise)
+    renderWithProviders(<ContactUsLauncherGate />)
     expect(screen.queryByTestId("launcher")).not.toBeInTheDocument()
+
+    me.resolve(factories.user.user({ is_authenticated: true, username: "ada" }))
+    await screen.findByTestId("launcher")
+    expect(
+      mockLauncher.mock.calls[0][0].settings.chat?.requestBody,
+    ).toMatchObject({ user_username: "ada" })
+  })
+
+  test("renders the launcher as signed out when the user can't be loaded", async () => {
+    mockEnabled.mockReturnValue(true)
+    setMockResponse.get(urls.userMe.get(), {}, { code: 500 })
+    renderWithProviders(<ContactUsLauncherGate />)
+    await screen.findByTestId("launcher")
+    expect(
+      mockLauncher.mock.calls[0][0].settings.chat?.requestBody,
+    ).toBeUndefined()
+  })
+
+  test("keeps the launcher up while a failed user request is retried", async () => {
+    mockEnabled.mockReturnValue(true)
+    setMockResponse.get(urls.userMe.get(), {}, { code: 500 })
+    const { queryClient } = renderWithProviders(<ContactUsLauncherGate />)
+    await screen.findByTestId("launcher")
+
+    setMockResponse.get(urls.userMe.get(), new Promise(() => {}))
+    act(() => {
+      queryClient.refetchQueries(userQueries.me())
+    })
+    await waitFor(() => expect(queryClient.isFetching()).toBe(1))
+    expect(screen.getByTestId("launcher")).toBeInTheDocument()
+  })
+
+  test("doesn't wait for flags to settle", () => {
+    mockEnabled.mockReturnValue(true)
+    renderWithProviders(
+      <FeatureFlagsSettledContext.Provider value={false}>
+        <ContactUsLauncherGate />
+      </FeatureFlagsSettledContext.Provider>,
+      { user: { is_authenticated: false } },
+    )
+    expect(screen.getByTestId("launcher")).toBeInTheDocument()
   })
 
   test("renders nothing when the flag is disabled", () => {
-    mockSettled.mockReturnValue(true)
     mockEnabled.mockReturnValue(false)
     renderWithProviders(<ContactUsLauncherGate />, {
       user: { is_authenticated: false },
@@ -102,7 +136,6 @@ describe("ContactUsLauncherGate", () => {
 
   test("renders nothing when the endpoint is unset", () => {
     delete process.env.NEXT_PUBLIC_LEARN_AI_SUPPORT_ENDPOINT
-    mockSettled.mockReturnValue(true)
     mockEnabled.mockReturnValue(true)
     renderWithProviders(<ContactUsLauncherGate />, {
       user: { is_authenticated: false },
@@ -111,7 +144,6 @@ describe("ContactUsLauncherGate", () => {
   })
 
   test("keeps the same settings object across re-renders", () => {
-    mockSettled.mockReturnValue(true)
     mockEnabled.mockReturnValue(true)
     const { view } = renderWithProviders(<ContactUsLauncherGate />, {
       user: { is_authenticated: true, email: "learner@example.com" },
