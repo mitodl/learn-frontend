@@ -45,6 +45,21 @@ describe("ListenSection", () => {
     expect(within(panel).getByText(formatDuration("PT45M"))).toBeInTheDocument()
   })
 
+  test.each([
+    { picked: true, shown: "shows" },
+    { picked: false, shown: "leaves out" },
+  ])("$shown the Editor's pick label when picked is $picked", ({ picked }) => {
+    const feature = episode()
+    mockUseExploreResources.mockReturnValue(
+      exploreResources({ listen: { feature, more: [], picked } }),
+    )
+    renderWithProviders(<ListenSection />)
+
+    const panel = screen.getByRole("article", { name: feature.title })
+    expect(within(panel).getByText("Featured")).toBeInTheDocument()
+    expect(!!within(panel).queryByText("Editor’s pick")).toBe(picked)
+  })
+
   test("the listen button opens the episode and is described by its title", () => {
     const feature = episode()
     mockUseExploreResources.mockReturnValue(
@@ -102,7 +117,7 @@ describe("ListenSection", () => {
 
   test("shows placeholders while loading", () => {
     mockUseExploreResources.mockReturnValue(
-      exploreResources({ episodesLoading: true }),
+      exploreResources({ listenLoading: true }),
     )
     renderWithProviders(<ListenSection />)
 

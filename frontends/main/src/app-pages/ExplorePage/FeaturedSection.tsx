@@ -43,15 +43,15 @@ const Side = styled.div({
 })
 
 /**
- * The newest video, reading and podcast episodes, at the top of the page,
- * just below the banner. Hidden when it has none of them, like the other
+ * A video, a reading and podcast episodes, at the top of the page, just
+ * below the banner: the Featured slot's, or else the newest. Hidden when it has none of them, like the other
  * sections.
  */
 const FeaturedSection: React.FC = () => {
-  const { featured, videosLoading, documentsLoading, episodesLoading } =
-    useExploreResources()
-  const withVideo = videosLoading || featured.video !== undefined
-  const loading = videosLoading || documentsLoading || episodesLoading
+  const { featured } = useExploreResources()
+  const withVideo = featured.videoLoading || featured.video !== undefined
+  const loading =
+    featured.videoLoading || featured.readingLoading || featured.episodesLoading
   if (
     !loading &&
     !featured.video &&
@@ -70,7 +70,7 @@ const FeaturedSection: React.FC = () => {
           {withVideo && (
             <ResourceSummaryCard
               resource={featured.video}
-              isLoading={videosLoading}
+              isLoading={featured.videoLoading}
               layout="large"
               headingLevel={3}
               hide={["price"]}
@@ -79,16 +79,16 @@ const FeaturedSection: React.FC = () => {
           <Side>
             <ResourceSummaryCard
               resource={featured.reading}
-              isLoading={documentsLoading}
+              isLoading={featured.readingLoading}
               layout="medium"
               headingLevel={3}
               hide={["price"]}
             />
             {/* An empty box list would still draw its outline. */}
-            {(episodesLoading || featured.episodes.length > 0) && (
+            {(featured.episodesLoading || featured.episodes.length > 0) && (
               <EpisodeList
                 episodes={featured.episodes}
-                isLoading={episodesLoading}
+                isLoading={featured.episodesLoading}
                 count={3}
                 variant="box"
               />

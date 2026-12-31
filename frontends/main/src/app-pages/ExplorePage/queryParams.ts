@@ -10,9 +10,10 @@ import type {
  * client" section files: a server component importing a value from one gets a
  * client reference, not the value.
  *
- * There is one query per resource type, and each section takes its own slice
- * of the results, so nothing appears twice on the page. These are direct API
- * calls for now; editors will choose the items with learning paths later.
+ * There is one query per resource type. Featured, Watch, Listen and Read fall
+ * back to them where their featured list slot has nothing to show (see
+ * featuredLists and useExploreResources), each taking the newest items no
+ * other section shows. With every slot empty, those are the slices below.
  */
 
 /** The featured row's video, then Watch's four. */

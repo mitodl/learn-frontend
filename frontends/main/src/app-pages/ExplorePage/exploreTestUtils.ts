@@ -7,28 +7,41 @@ type Listen = ExploreResources["listen"]
 /**
  * The hook's type says these single items are always there, but they are
  * undefined when there is nothing to show, which is what the sections check.
+ * Featured's and Listen's parts merge into their defaults.
  */
 type Overrides = Omit<Partial<ExploreResources>, "featured" | "listen"> & {
-  featured?: Omit<Featured, "video" | "reading"> & {
-    video?: Featured["video"]
-    reading?: Featured["reading"]
+  featured?: Partial<Featured>
+  listen?: Omit<Listen, "feature" | "picked"> & {
+    feature?: Listen["feature"]
+    picked?: boolean
   }
-  listen?: Omit<Listen, "feature"> & { feature?: Listen["feature"] }
 }
 
 /**
  * What useExploreResources returns, loaded and empty, with the given parts
  * replaced. For tests that render a section without the API.
  */
-const exploreResources = (overrides: Overrides = {}): ExploreResources =>
+const exploreResources = ({
+  featured,
+  listen,
+  ...overrides
+}: Overrides = {}): ExploreResources =>
   ({
-    videosLoading: false,
-    episodesLoading: false,
-    documentsLoading: false,
-    featured: { video: undefined, reading: undefined, episodes: [] },
+    featured: {
+      video: undefined,
+      reading: undefined,
+      episodes: [],
+      videoLoading: false,
+      readingLoading: false,
+      episodesLoading: false,
+      ...featured,
+    },
     watch: [],
-    listen: { feature: undefined, more: [] },
+    watchLoading: false,
+    listen: { feature: undefined, more: [], picked: false, ...listen },
+    listenLoading: false,
     read: { top: [], bottom: [] },
+    readLoading: false,
     ...overrides,
   }) as ExploreResources
 

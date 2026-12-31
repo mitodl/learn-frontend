@@ -13,21 +13,25 @@ jest.mock("@/page-components/ResourceCard/ResourceCard", () => ({
 }))
 const mockUseExploreResources = jest.mocked(useExploreResources)
 
-const lr = factories.learningResources
+type Featured = ReturnType<typeof useExploreResources>["featured"]
+
+const setup = (featured: Partial<Featured>) => {
+  mockUseExploreResources.mockReturnValue(exploreResources({ featured }))
+  renderWithProviders(<FeaturedSection />)
+}
 
 /** The grid holding Featured's columns. */
 const columns = () =>
   screen.getByRole("heading", { name: "Featured" }).nextElementSibling!
 
+const lr = factories.learningResources
+
 describe("FeaturedSection", () => {
-  test("shows the video, the reading and the episodes under a hidden heading", () => {
+  test("shows the video beside the reading and episodes", () => {
     const video = lr.video()
     const reading = lr.documentResource()
     const episodes = [lr.podcastEpisode(), lr.podcastEpisode()]
-    mockUseExploreResources.mockReturnValue(
-      exploreResources({ featured: { video, reading, episodes } }),
-    )
-    renderWithProviders(<FeaturedSection />)
+    setup({ video, reading, episodes })
 
     const section = screen.getByRole("region", { name: "Featured" })
     for (const resource of [video, reading]) {
@@ -49,29 +53,11 @@ describe("FeaturedSection", () => {
     )
   })
 
-  test("leaves out the episode list when there are no episodes", () => {
-    mockUseExploreResources.mockReturnValue(
-      exploreResources({
-        featured: {
-          video: lr.video(),
-          reading: lr.documentResource(),
-          episodes: [],
-        },
-      }),
-    )
-    renderWithProviders(<FeaturedSection />)
-    expect(screen.queryByRole("list")).not.toBeInTheDocument()
-  })
-
-  test("gives the reading and episodes the full width without a video", () => {
+  test("gives the reading and episodes the full width when there is no video", () => {
     const reading = lr.documentResource()
     const episode = lr.podcastEpisode()
-    mockUseExploreResources.mockReturnValue(
-      exploreResources({
-        featured: { video: undefined, reading, episodes: [episode] },
-      }),
-    )
-    renderWithProviders(<FeaturedSection />)
+    setup({ reading, episodes: [episode] })
+
     expect(
       screen.getByRole("heading", { level: 3, name: reading.title }),
     ).toBeInTheDocument()
@@ -84,25 +70,35 @@ describe("FeaturedSection", () => {
     )
   })
 
-  test("is hidden when it has nothing to show", () => {
-    mockUseExploreResources.mockReturnValue(exploreResources())
-    renderWithProviders(<FeaturedSection />)
+  test("leaves out the episode list when there are no episodes", () => {
+    setup({ video: lr.video(), reading: lr.documentResource() })
+    expect(screen.queryByRole("list")).not.toBeInTheDocument()
+  })
+
+  test("shows the episodes in a list", () => {
+    setup({ episodes: [lr.podcastEpisode(), lr.podcastEpisode()] })
     expect(
-      screen.queryByRole("region", { name: "Featured" }),
-    ).not.toBeInTheDocument()
+      within(screen.getByRole("list")).getAllByRole("listitem"),
+    ).toHaveLength(2)
+  })
+
+  test("keeps the video's column while the video loads", () => {
+    setup({ videoLoading: true })
+    expect(columns().children).toHaveLength(2)
   })
 
   test("shows placeholders, not nothing, while loading", () => {
-    mockUseExploreResources.mockReturnValue(
-      exploreResources({
-        videosLoading: true,
-        documentsLoading: true,
-        episodesLoading: true,
-      }),
-    )
-    renderWithProviders(<FeaturedSection />)
+    setup({ videoLoading: true, readingLoading: true, episodesLoading: true })
+
     expect(screen.getByRole("region", { name: "Featured" })).toBeInTheDocument()
     expect(skeletons().length).toBeGreaterThan(0)
     expect(screen.queryByRole("link")).not.toBeInTheDocument()
+  })
+
+  test("is hidden when it has nothing to show", () => {
+    setup({})
+    expect(
+      screen.queryByRole("region", { name: "Featured" }),
+    ).not.toBeInTheDocument()
   })
 })

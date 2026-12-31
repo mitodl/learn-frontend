@@ -64,7 +64,7 @@ describe("ReadSection", () => {
 
   test("shows placeholders while loading", () => {
     mockUseExploreResources.mockReturnValue(
-      exploreResources({ documentsLoading: true }),
+      exploreResources({ readLoading: true }),
     )
     renderWithProviders(<ReadSection />)
 
