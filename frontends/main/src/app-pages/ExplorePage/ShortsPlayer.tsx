@@ -24,8 +24,11 @@ const Layout = styled.div(({ theme }) => ({
   [theme.breakpoints.down("lg")]: {
     gap: "32px",
   },
+  // Below md, one column: the short's details, then the player, then the
+  // other shorts, as the mobile design orders them.
   [theme.breakpoints.down("md")]: {
     flexDirection: "column",
+    gap: 0,
     marginTop: "48px",
   },
 }))
@@ -71,9 +74,11 @@ const Stage = styled.div(({ theme }) => ({
     width: "320px",
   },
   [theme.breakpoints.down("md")]: {
+    order: 1,
     width: "100%",
     maxWidth: "400px",
     alignSelf: "center",
+    marginTop: "32px",
   },
 }))
 
@@ -90,26 +95,42 @@ const Counter = styled.span(({ theme }) => ({
   pointerEvents: "none",
 }))
 
-const Side = styled.div({
+const Side = styled.div(({ theme }) => ({
   flex: "1 1 0",
   minWidth: 0,
   display: "flex",
   flexDirection: "column",
   justifyContent: "space-between",
   gap: "24px",
-})
+  // Its parts take their places around the player.
+  [theme.breakpoints.down("md")]: {
+    display: "contents",
+  },
+}))
 
-const Details = styled.div({
+const Details = styled.div(({ theme }) => ({
   display: "flex",
   flexDirection: "column",
   gap: "16px",
   paddingTop: "12px",
-})
+  [theme.breakpoints.down("md")]: {
+    paddingTop: 0,
+  },
+}))
 
 const Title = styled.h3(({ theme }) => ({
   ...theme.typography.h4,
   color: theme.custom.colors.darkGray2,
   margin: 0,
+}))
+
+/** The title and duration: 16px apart below md, as in the mobile design. */
+const Heading = styled.div(({ theme }) => ({
+  [theme.breakpoints.down("md")]: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "16px",
+  },
 }))
 
 const Duration = styled.p(({ theme }) => ({
@@ -124,19 +145,40 @@ const Description = styled.div(({ theme }) => ({
   paddingTop: "24px",
   p: { margin: 0 },
   "p + p": { marginTop: "18px" },
+  [theme.breakpoints.down("md")]: {
+    paddingTop: 0,
+  },
 }))
 
-const Others = styled.div({
+const Others = styled.div(({ theme }) => ({
   display: "flex",
   flexDirection: "column",
   gap: "24px",
-})
+  // Below the player, under a rule.
+  [theme.breakpoints.down("md")]: {
+    order: 2,
+    marginTop: "24px",
+    paddingTop: "24px",
+    borderTop: `1px solid ${theme.custom.colors.lightGray2}`,
+  },
+}))
 
-const Nav = styled.div({
+const Nav = styled.div(({ theme }) => ({
   display: "flex",
   justifyContent: "flex-end",
   gap: "16px",
-})
+  [theme.breakpoints.down("md")]: {
+    justifyContent: "center",
+    gap: "24px",
+  },
+}))
+
+/** The arrows: square on desktop, 120px wide below md. */
+const NavButton = styled(ActionButton)(({ theme }) => ({
+  [theme.breakpoints.down("md")]: {
+    width: "120px",
+  },
+}))
 
 const Thumbnails = styled.ul(({ theme }) => ({
   listStyle: "none",
@@ -145,8 +187,12 @@ const Thumbnails = styled.ul(({ theme }) => ({
   display: "grid",
   gridTemplateColumns: `repeat(${SHORTS_PER_PAGE}, minmax(0, 1fr))`,
   gap: "16px",
-  [theme.breakpoints.down("sm")]: {
+  // Below md, a row of 100px thumbnails that scrolls sideways.
+  [theme.breakpoints.down("md")]: {
+    display: "flex",
     gap: "8px",
+    overflowX: "auto",
+    "> li": { flex: "0 0 100px" },
   },
 }))
 
@@ -338,10 +384,10 @@ const ShortsPlayer: React.FC<ShortsPlayerProps> = ({ shorts, isLoading }) => {
       </Stage>
       <Side>
         <Details aria-live="polite">
-          <div>
+          <Heading>
             <Title>{video.title}</Title>
             {videoDuration && <Duration>{videoDuration}</Duration>}
-          </div>
+          </Heading>
           {paragraphs.length > 0 && (
             <Description>
               {paragraphs.map((lines, i) => (
@@ -360,7 +406,7 @@ const ShortsPlayer: React.FC<ShortsPlayerProps> = ({ shorts, isLoading }) => {
         {shorts.length > 1 && (
           <Others>
             <Nav>
-              <ActionButton
+              <NavButton
                 variant="bordered"
                 size="medium"
                 edge="rounded"
@@ -369,8 +415,8 @@ const ShortsPlayer: React.FC<ShortsPlayerProps> = ({ shorts, isLoading }) => {
                 onClick={() => select(index - 1)}
               >
                 <RiArrowLeftLine aria-hidden />
-              </ActionButton>
-              <ActionButton
+              </NavButton>
+              <NavButton
                 variant="primary"
                 size="medium"
                 edge="rounded"
@@ -379,7 +425,7 @@ const ShortsPlayer: React.FC<ShortsPlayerProps> = ({ shorts, isLoading }) => {
                 onClick={() => select(index + 1)}
               >
                 <RiArrowRightLine aria-hidden />
-              </ActionButton>
+              </NavButton>
             </Nav>
             <Thumbnails aria-label="Shorts">
               {page.map((short, i) => {

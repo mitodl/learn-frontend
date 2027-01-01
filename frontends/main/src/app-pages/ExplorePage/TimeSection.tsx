@@ -16,6 +16,13 @@ const Section = styled.section(({ theme }) => ({
   },
 }))
 
+/** On phones, the design's smaller title: h4, not h3. */
+const Header = styled(SectionHeader)(({ theme }) => ({
+  [theme.breakpoints.down("sm")]: {
+    h2: theme.typography.h4,
+  },
+}))
+
 /** Four columns, two below md, one on phones. */
 const Columns = styled.ul(({ theme }) => ({
   listStyle: "none",
@@ -42,6 +49,9 @@ const Column = styled.li(({ theme }) => ({
   border: `1px solid ${theme.custom.colors.lightGray2}`,
   borderRadius: "8px",
   boxShadow: "0 4px 12px rgb(33 35 38 / 5%)",
+  [theme.breakpoints.down("sm")]: {
+    padding: "16px",
+  },
 }))
 
 const ColumnTitle = styled.h3(({ theme }) => ({
@@ -91,10 +101,7 @@ const TimeSection: React.FC = () => {
   return (
     <Section aria-labelledby="explore-time-title">
       <Container>
-        <SectionHeader
-          id="explore-time-title"
-          title="How much time do you have?"
-        />
+        <Header id="explore-time-title" title="How much time do you have?" />
         <Columns>
           {columns.map(({ key, title }) => {
             const items: (LearningResource | null)[] = timeLoading
