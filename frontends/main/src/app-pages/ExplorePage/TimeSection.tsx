@@ -19,7 +19,7 @@ const Section = styled.section(({ theme }) => ({
 /** On phones, the design's smaller title: h4, not h3. */
 const Header = styled(SectionHeader)(({ theme }) => ({
   [theme.breakpoints.down("sm")]: {
-    h2: theme.typography.h4,
+    h2: { ...theme.typography.h4 },
   },
 }))
 
