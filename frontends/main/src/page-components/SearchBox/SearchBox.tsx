@@ -52,19 +52,24 @@ const SearchIcon = styled(RiSearch2Line)(({ theme }) => ({
 /** The submit button: red, the input's full height, square at the start. */
 const submitClass = "SearchBox-submit"
 const Root = styled.div(({ theme }) => ({
-  [`.${submitClass}.${submitClass}`]: {
-    width: "60px",
-    color: theme.custom.colors.white,
-    backgroundColor: theme.custom.colors.mitRed,
-    svg: { width: "28px", height: "28px" },
-    "&:hover:not(:disabled)": {
-      backgroundColor: theme.custom.colors.red,
+  /**
+   * Also while the input has focus: the input's own focused style gives its
+   * buttons the text color, which would turn the white arrow dark.
+   */
+  [`.${submitClass}.${submitClass}, .Mui-focused .${submitClass}.${submitClass}`]:
+    {
+      width: "60px",
+      color: theme.custom.colors.white,
+      backgroundColor: theme.custom.colors.mitRed,
+      svg: { width: "28px", height: "28px" },
+      "&:hover:not(:disabled)": {
+        backgroundColor: theme.custom.colors.red,
+      },
+      [theme.breakpoints.down("sm")]: {
+        width: "48px",
+        svg: { width: "24px", height: "24px" },
+      },
     },
-    [theme.breakpoints.down("sm")]: {
-      width: "48px",
-      svg: { width: "24px", height: "24px" },
-    },
-  },
 }))
 
 type SearchBoxProps = {
