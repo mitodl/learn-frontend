@@ -19,6 +19,7 @@ import {
   getCollectionFirstCoursesInDisplayOrder,
   getCourseDetailsLink,
   getModuleCourseIdsFromPrograms,
+  excludeProgramsCompletedInContracts,
   getNonContractProgramEnrollments,
   getProgramCoursesInContractOrder,
   getProgramDetailsLink,
@@ -557,6 +558,324 @@ describe("dashboardViewModel", () => {
       expect(
         getNonContractProgramEnrollments([inContract, standalone], contracts),
       ).toEqual([standalone])
+    })
+  })
+
+  describe("excludeProgramsCompletedInContracts", () => {
+    afterEach(() => {
+      jest.useRealTimers()
+      jest.restoreAllMocks()
+    })
+
+    const contract = factories.contracts.contract({ id: 7 })
+    const passed = [factories.enrollment.grade({ passed: true })]
+    const courseEnrollment = (
+      courseId: number,
+      overrides: { b2b_contract_id: number | null; grades?: typeof passed },
+    ) =>
+      factories.enrollment.courseEnrollment({
+        run: { course: { id: courseId } },
+        grades: passed,
+        ...overrides,
+      })
+
+    const setup = ({
+      certificate = null,
+      enrollmentMode = "audit",
+    }: {
+      certificate?: { uuid: string; link: string } | null
+      enrollmentMode?: "audit" | "upgrade"
+    } = {}) => {
+      const reqTree = new factories.requirements.RequirementTreeBuilder()
+      const required = reqTree.addOperator({ operator: "all_of" })
+      required.addCourse({ course: 11 })
+      required.addCourse({ course: 12 })
+      const program = factories.programs.program({
+        id: 1,
+        courses: [11, 12],
+        req_tree: reqTree.serialize(),
+      })
+      const programEnrollment = factories.enrollment.programEnrollmentV3({
+        program: { id: program.id },
+        enrollment_mode: enrollmentMode,
+        certificate,
+      })
+      return { program, programEnrollment }
+    }
+
+    test.each([
+      { label: "with no certificate", certificate: null },
+      {
+        label: "with a certificate",
+        certificate: { uuid: "abc", link: "/certificate/program/abc/" },
+      },
+    ])(
+      "drops a program completed only through a current contract, $label",
+      ({ certificate }) => {
+        const { program, programEnrollment } = setup({ certificate })
+        const courseEnrollments = [11, 12].map((id) =>
+          courseEnrollment(id, { b2b_contract_id: contract.id }),
+        )
+        expect(
+          excludeProgramsCompletedInContracts(
+            [programEnrollment],
+            [program],
+            courseEnrollments,
+            [contract],
+          ),
+        ).toEqual([])
+      },
+    )
+
+    test.each([
+      { label: "has no end date", contractEnd: null },
+      { label: "ends today", contractEnd: "2026-12-30" },
+    ])(
+      "drops a completed program when the contract $label",
+      ({ contractEnd }) => {
+        jest.useFakeTimers({ now: new Date("2026-12-30T18:00:00Z") })
+        const { program, programEnrollment } = setup()
+        expect(
+          excludeProgramsCompletedInContracts(
+            [programEnrollment],
+            [program],
+            [11, 12].map((id) =>
+              courseEnrollment(id, { b2b_contract_id: contract.id }),
+            ),
+            [{ ...contract, contract_end: contractEnd }],
+          ),
+        ).toEqual([])
+      },
+    )
+
+    test("trusts a certificate without passing grades", () => {
+      const { program, programEnrollment } = setup({
+        certificate: { uuid: "abc", link: "/certificate/program/abc/" },
+      })
+      expect(
+        excludeProgramsCompletedInContracts(
+          [programEnrollment],
+          [program],
+          [courseEnrollment(11, { b2b_contract_id: contract.id, grades: [] })],
+          [contract],
+        ),
+      ).toEqual([])
+    })
+
+    test.each([
+      {
+        label: "tracks",
+        addCourseTo: (root: RequirementTreeBuilder) =>
+          root
+            .addOperator({ operator: "min_number_of", operator_value: "1" })
+            .addTrack()
+            .addOperator({ operator: "all_of" }),
+      },
+      {
+        label: "no requirement we can count",
+        addCourseTo: (root: RequirementTreeBuilder) =>
+          root
+            .addOperator({ operator: "all_of" })
+            .addOperator({ operator: "all_of" }),
+      },
+    ])("keeps a program with $label and no certificate", ({ addCourseTo }) => {
+      jest.spyOn(console, "warn").mockImplementation(() => {})
+      const reqTree = new factories.requirements.RequirementTreeBuilder()
+      addCourseTo(reqTree).addCourse({ course: 11 })
+      const program = factories.programs.program({
+        id: 1,
+        courses: [11],
+        req_tree: reqTree.serialize(),
+      })
+      const programEnrollment = factories.enrollment.programEnrollmentV3({
+        program: { id: program.id },
+        enrollment_mode: "audit",
+        certificate: null,
+      })
+      expect(
+        excludeProgramsCompletedInContracts(
+          [programEnrollment],
+          [program],
+          [courseEnrollment(11, { b2b_contract_id: contract.id })],
+          [contract],
+        ),
+      ).toEqual([programEnrollment])
+    })
+
+    test("counts a course that is no longer live", () => {
+      const { program, programEnrollment } = setup({
+        certificate: { uuid: "abc", link: "/certificate/program/abc/" },
+      })
+      expect(
+        excludeProgramsCompletedInContracts(
+          [programEnrollment],
+          // The API leaves courses that aren't live out of `courses` only
+          [{ ...program, courses: [11] }],
+          [
+            courseEnrollment(11, { b2b_contract_id: contract.id }),
+            courseEnrollment(12, { b2b_contract_id: null }),
+          ],
+          [contract],
+        ),
+      ).toEqual([programEnrollment])
+    })
+
+    test.each([
+      {
+        label: "the learner left the contract",
+        contracts: [],
+        enrollmentMode: "audit" as const,
+        second: { b2b_contract_id: 7, grades: passed },
+      },
+      {
+        label: "the contract has expired",
+        contracts: [{ ...contract, contract_end: "2020-01-01" }],
+        enrollmentMode: "audit" as const,
+        second: { b2b_contract_id: 7, grades: passed },
+      },
+      {
+        label: "one course was taken outside the contract",
+        contracts: [contract],
+        enrollmentMode: "audit" as const,
+        second: { b2b_contract_id: null, grades: passed },
+      },
+      {
+        label: "the learner paid for the program",
+        contracts: [contract],
+        enrollmentMode: "upgrade" as const,
+        second: { b2b_contract_id: 7, grades: passed },
+      },
+      {
+        label: "the program isn't completed",
+        contracts: [contract],
+        enrollmentMode: "audit" as const,
+        second: { b2b_contract_id: 7, grades: [] },
+      },
+    ])(
+      "keeps a program when $label",
+      ({ contracts, enrollmentMode, second }) => {
+        const { program, programEnrollment } = setup({ enrollmentMode })
+        expect(
+          excludeProgramsCompletedInContracts(
+            [programEnrollment],
+            [program],
+            [
+              courseEnrollment(11, { b2b_contract_id: contract.id }),
+              courseEnrollment(12, second),
+            ],
+            contracts,
+          ),
+        ).toEqual([programEnrollment])
+      },
+    )
+
+    test("keeps a program with no course enrollments", () => {
+      const { program, programEnrollment } = setup({
+        certificate: { uuid: "abc", link: "/certificate/program/abc/" },
+      })
+      expect(
+        excludeProgramsCompletedInContracts(
+          [programEnrollment],
+          [program],
+          [],
+          [contract],
+        ),
+      ).toEqual([programEnrollment])
+    })
+
+    describe("with required programs", () => {
+      const certificate = { uuid: "abc", link: "/certificate/program/abc/" }
+
+      // Program 1 requires program 2, which requires program 3 (course 11)
+      const chain = [1, 2, 3].map((id) => {
+        const reqTree = new factories.requirements.RequirementTreeBuilder()
+        const required = reqTree.addOperator({ operator: "all_of" })
+        if (id === 3) required.addCourse({ course: 11 })
+        else required.addProgram({ program: id + 1 })
+        return factories.programs.program({
+          id,
+          courses: id === 3 ? [11] : [],
+          req_tree: reqTree.serialize(),
+        })
+      })
+      const chainEnrollments = chain.map((program) =>
+        factories.enrollment.programEnrollmentV3({
+          program: { id: program.id },
+          enrollment_mode: "audit",
+          certificate,
+        }),
+      )
+      const inContract = courseEnrollment(11, { b2b_contract_id: contract.id })
+
+      test("drops them all when all the work was in the contract", () => {
+        expect(
+          excludeProgramsCompletedInContracts(
+            chainEnrollments,
+            chain,
+            [inContract],
+            [contract],
+          ),
+        ).toEqual([])
+      })
+
+      test("keeps a program when a course two levels down was taken outside the contract", () => {
+        expect(
+          excludeProgramsCompletedInContracts(
+            chainEnrollments,
+            chain,
+            [courseEnrollment(11, { b2b_contract_id: null })],
+            [contract],
+          ),
+        ).toEqual(chainEnrollments)
+      })
+
+      test("keeps a program when the learner isn't enrolled in one it requires", () => {
+        expect(
+          excludeProgramsCompletedInContracts(
+            chainEnrollments.slice(0, 1),
+            chain.slice(0, 1),
+            [inContract],
+            [contract],
+          ),
+        ).toEqual(chainEnrollments.slice(0, 1))
+      })
+
+      test("keeps a completed program while another it lists is unfinished", () => {
+        const parentTree = new factories.requirements.RequirementTreeBuilder()
+        parentTree
+          .addOperator({ operator: "min_number_of", operator_value: "1" })
+          .addProgram({ program: 3 })
+          .addProgram({ program: 1 })
+        const parent = factories.programs.program({
+          id: 9,
+          courses: [],
+          req_tree: parentTree.serialize(),
+        })
+        const { program: unfinished, programEnrollment: unfinishedEnrollment } =
+          setup()
+        const parentEnrollment = factories.enrollment.programEnrollmentV3({
+          program: { id: parent.id },
+          enrollment_mode: "audit",
+          certificate,
+        })
+        const finished = chain[2]
+        const finishedEnrollment = chainEnrollments[2]
+
+        expect(
+          excludeProgramsCompletedInContracts(
+            [parentEnrollment, finishedEnrollment, unfinishedEnrollment],
+            [parent, finished, unfinished],
+            [
+              inContract,
+              courseEnrollment(12, {
+                b2b_contract_id: contract.id,
+                grades: [],
+              }),
+            ],
+            [contract],
+          ),
+        ).toEqual([parentEnrollment, unfinishedEnrollment])
+      })
     })
   })
 
