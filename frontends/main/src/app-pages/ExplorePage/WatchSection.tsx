@@ -15,6 +15,10 @@ const Section = styled.section(({ theme }) => ({
   [theme.breakpoints.down("md")]: {
     padding: "48px 0",
   },
+  // The mobile design's 40px above and below each section.
+  [theme.breakpoints.down("sm")]: {
+    padding: "40px 0",
+  },
 }))
 
 const Cards = styled.ul(({ theme }) => ({
@@ -29,9 +33,14 @@ const Cards = styled.ul(({ theme }) => ({
   [theme.breakpoints.down("lg")]: {
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   },
+  // On phones, a row of 238px cards that scrolls sideways to the screen's
+  // edge, as in the mobile design.
   [theme.breakpoints.down("sm")]: {
-    gridTemplateColumns: "minmax(0, 1fr)",
-    gap: "16px",
+    display: "flex",
+    overflowX: "auto",
+    marginRight: "-16px",
+    paddingRight: "16px",
+    "> li": { flex: "0 0 238px" },
   },
 }))
 

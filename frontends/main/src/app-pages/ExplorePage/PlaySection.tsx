@@ -10,6 +10,10 @@ const Section = styled.section(({ theme }) => ({
   [theme.breakpoints.down("md")]: {
     padding: "48px 0",
   },
+  // The mobile design's 40px above and below each section.
+  [theme.breakpoints.down("sm")]: {
+    padding: "40px 0",
+  },
 }))
 
 /** The title on the left, the games on the right, as Figma's 498 : 754. */

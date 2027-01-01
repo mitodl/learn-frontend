@@ -14,6 +14,10 @@ const Section = styled.section(({ theme }) => ({
   [theme.breakpoints.down("md")]: {
     padding: "48px 0",
   },
+  // The mobile design's 40px above and below each section.
+  [theme.breakpoints.down("sm")]: {
+    padding: "40px 0",
+  },
 }))
 
 /** On phones, the design's smaller title: h4, not h3. */
