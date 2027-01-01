@@ -1,5 +1,6 @@
 import React from "react"
-import { renderWithProviders, screen, user, within } from "@/test-utils"
+import { mockRouter } from "ol-test-utilities/mocks/nextNavigation"
+import { act, renderWithProviders, screen, user, within } from "@/test-utils"
 import { factories } from "api/test-utils"
 import type { VideoResource } from "api"
 import { VIDEO_SHORT_CATEGORY } from "@/common/constants"
@@ -9,6 +10,7 @@ import { skeletons } from "./exploreTestUtils"
 /** The stand-in video.js player handed to `onReady`. */
 const mockVjsPlayer = {
   play: jest.fn(() => Promise.resolve()),
+  pause: jest.fn(),
   isDisposed: jest.fn(() => false),
 }
 
@@ -40,9 +42,28 @@ jest.mock("@/page-components/VideoPlayer/VideoJsPlayer", () => {
   }
 })
 
+/** The IntersectionObserver callbacks registered, to report visibility. */
+let observed: IntersectionObserverCallback[] = []
 beforeEach(() => {
   mockVjsPlayer.play.mockClear()
+  mockVjsPlayer.pause.mockClear()
+  observed = []
+  window.IntersectionObserver = jest.fn((callback) => {
+    observed.push(callback)
+    return { observe: jest.fn(), disconnect: jest.fn() }
+  }) as unknown as typeof IntersectionObserver
 })
+
+/** Reports the player's visible share to every observer. */
+const showPlayer = (intersectionRatio: number) =>
+  act(() => {
+    observed.forEach((callback) =>
+      callback(
+        [{ intersectionRatio } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      ),
+    )
+  })
 
 let streamCount = 0
 const short = (overrides: Partial<VideoResource> = {}): VideoResource =>
@@ -230,6 +251,31 @@ describe("ShortsPlayer", () => {
       shorts.slice(5).map((s) => `Play ${s.title}`),
     )
     expect(thumbnails()[0]).toHaveAttribute("aria-current", "true")
+  })
+
+  test("pauses when scrolled mostly out of view, not while mostly in it", () => {
+    renderWithProviders(
+      <ShortsPlayer shorts={shortsList(2)} isLoading={false} />,
+    )
+
+    showPlayer(0.8)
+    expect(mockVjsPlayer.pause).not.toHaveBeenCalled()
+    showPlayer(0.2)
+    expect(mockVjsPlayer.pause).toHaveBeenCalledTimes(1)
+  })
+
+  test("pauses when a card opens the resource drawer", async () => {
+    renderWithProviders(
+      <ShortsPlayer shorts={shortsList(2)} isLoading={false} />,
+      {
+        url: "/explore",
+      },
+    )
+    expect(mockVjsPlayer.pause).not.toHaveBeenCalled()
+
+    await act(() => mockRouter.push("/explore?resource=123"))
+
+    expect(mockVjsPlayer.pause).toHaveBeenCalledTimes(1)
   })
 
   test("a single short has no arrows or thumbnails", () => {

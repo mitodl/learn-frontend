@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useMemo, useRef, useState } from "react"
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { Skeleton, styled } from "ol-components"
 import { ActionButton } from "@mitodl/smoot-design"
 import { RiArrowLeftLine, RiArrowRightLine } from "@remixicon/react"
@@ -11,6 +11,8 @@ import VideoJsPlayer from "@/page-components/VideoPlayer/VideoJsPlayer"
 import { resolveVideoSources } from "@/page-components/VideoPlayer/videoSources"
 import { stripHtmlToPlainText } from "@/common/stripHtmlToPlainText"
 import { ShortImage } from "@/app-pages/VideoPlaylistCollectionPage/ShortsGrid"
+import { RESOURCE_DRAWER_PARAMS } from "@/common/urls"
+import { useAppSearchParams } from "@/common/useAppSearchParams"
 
 /** Thumbnails shown at a time; the arrows page through the rest. */
 export const SHORTS_PER_PAGE = 5
@@ -38,6 +40,16 @@ const Stage = styled.div(({ theme }) => ({
   borderRadius: "16px",
   backgroundColor: theme.custom.colors.black,
   "& .vjs-tech": { objectFit: "cover" },
+  // Full screen, the whole short shows, letterboxed, rather than cropped.
+  "& .vjs-fullscreen .vjs-tech": { objectFit: "contain" },
+  /**
+   * video.js hides the progress bar in players 320px wide or less, as Stage
+   * is below lg. A short's controls fit it, so keep it.
+   */
+  "& .video-js.vjs-layout-x-small .vjs-progress-control": { display: "flex" },
+  "& .video-js.vjs-layout-x-small .vjs-custom-control-spacer": {
+    display: "none",
+  },
   // The design's play button: a translucent 48px circle in the middle.
   "& .vjs-big-play-button": {
     width: "48px",
@@ -213,6 +225,24 @@ const Player: React.FC<{
   )
 }
 
+/** Less than this share of the player in view pauses it. */
+const VISIBLE_TO_PLAY = 0.5
+
+/**
+ * Calls onOpen when the resource drawer opens, as a card click does. Its own
+ * component, in Suspense like the drawer, because reading the URL's params
+ * would otherwise hold up the page around it.
+ */
+const OnDrawerOpen: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
+  const open = useAppSearchParams().has(RESOURCE_DRAWER_PARAMS.resource)
+  const onOpenRef = useRef(onOpen)
+  onOpenRef.current = onOpen
+  useEffect(() => {
+    if (open) onOpenRef.current()
+  }, [open])
+  return null
+}
+
 type ShortsPlayerProps = {
   shorts: VideoResource[]
   isLoading: boolean
@@ -230,6 +260,30 @@ const ShortsPlayer: React.FC<ShortsPlayerProps> = ({ shorts, isLoading }) => {
   // Only a short the user picks starts on its own; the first waits for Play.
   const [picked, setPicked] = useState(false)
   const playerRef = useRef<VjsPlayer | null>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const pause = () => {
+    const player = playerRef.current
+    if (player && !player.isDisposed()) player.pause()
+  }
+  const hasShorts = !isLoading && shorts.length > 0
+  // Scrolling the player mostly out of view pauses it.
+  useEffect(() => {
+    const stage = stageRef.current
+    if (!hasShorts || !stage || typeof IntersectionObserver === "undefined") {
+      return
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio < VISIBLE_TO_PLAY) {
+          const player = playerRef.current
+          if (player && !player.isDisposed()) player.pause()
+        }
+      },
+      { threshold: VISIBLE_TO_PLAY },
+    )
+    observer.observe(stage)
+    return () => observer.disconnect()
+  }, [hasShorts])
   if (isLoading) {
     return (
       <Layout>
@@ -265,7 +319,10 @@ const ShortsPlayer: React.FC<ShortsPlayerProps> = ({ shorts, isLoading }) => {
   const paragraphs = descriptionParagraphs(video.description ?? "")
   return (
     <Layout>
-      <Stage>
+      <Stage ref={stageRef}>
+        <Suspense>
+          <OnDrawerOpen onOpen={pause} />
+        </Suspense>
         <Counter aria-hidden>
           {index + 1} / {shorts.length}
         </Counter>
