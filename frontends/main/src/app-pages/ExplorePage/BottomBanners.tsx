@@ -26,6 +26,9 @@ const Educators = styled.section(({ theme }) => ({
     gap: "24px",
     padding: "48px 0",
   },
+  [theme.breakpoints.down("sm")]: {
+    padding: "40px 0 48px",
+  },
 }))
 
 const EducatorsTitle = styled.div({
@@ -94,6 +97,9 @@ const CommitmentInner = styled.div(({ theme }) => ({
     alignItems: "stretch",
     gap: "24px",
     padding: "40px 0",
+  },
+  [theme.breakpoints.down("sm")]: {
+    padding: "24px 0",
   },
 }))
 

@@ -12,6 +12,9 @@ const Section = styled.section(({ theme }) => ({
   [theme.breakpoints.down("md")]: {
     padding: "32px 0 48px",
   },
+  [theme.breakpoints.down("sm")]: {
+    paddingBottom: "64px",
+  },
 }))
 
 /**

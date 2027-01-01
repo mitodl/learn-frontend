@@ -9,14 +9,22 @@ type ResourcesQuery = ReturnType<typeof learningResourceQueries.list>
 /**
  * The ids behind the first `perSlot` items of every slot, for one request,
  * sorted so the query (and its cache key) doesn't depend on slot order. Empty
- * when no slot has items, so nothing is fetched.
+ * when no slot has items, so nothing is fetched. `perSlot` is one count for
+ * every slot, or each slot's own.
  */
 export const featuredListResourceIds = (
   lists: FeaturedList[],
-  perSlot: number,
+  perSlot: number | ((list: FeaturedList) => number),
 ): number[] =>
   [
-    ...new Set(lists.flatMap((list) => list.resource_ids.slice(0, perSlot))),
+    ...new Set(
+      lists.flatMap((list) =>
+        list.resource_ids.slice(
+          0,
+          typeof perSlot === "number" ? perSlot : perSlot(list),
+        ),
+      ),
+    ),
   ].sort((a, b) => a - b)
 
 /**

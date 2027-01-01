@@ -19,8 +19,10 @@ const Top = styled.div(({ theme }) => ({
     gap: "32px",
     padding: "48px 0",
   },
+  // The mobile design: 32px above, 24px above a 1px rule.
   [theme.breakpoints.down("sm")]: {
-    paddingTop: "32px",
+    padding: "32px 0 24px",
+    borderBottomWidth: "1px",
   },
 }))
 

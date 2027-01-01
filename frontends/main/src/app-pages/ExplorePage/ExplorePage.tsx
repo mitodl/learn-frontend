@@ -10,6 +10,7 @@ import WatchSection from "./WatchSection"
 import ListenSection from "./ListenSection"
 import ReadSection from "./ReadSection"
 import PlaySection from "./PlaySection"
+import TimeSection from "./TimeSection"
 import BottomBanners from "./BottomBanners"
 
 /** White, over the site's gray; Watch and Read set their own backgrounds. */
@@ -37,6 +38,7 @@ const ExplorePage: React.FC = () => (
     <ListenSection />
     <ReadSection />
     <PlaySection />
+    <TimeSection />
     <BottomBanners />
   </Page>
 )
