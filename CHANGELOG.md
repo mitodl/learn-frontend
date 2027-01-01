@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2027.1.1.1] - 2027-01-01
+
+### Changes
+
+- **Let editors choose the Explore page's Featured, Watch, Listen and Read items** (#10) by ahtesham-quraish@users.noreply.github.com
+
 ## [2026.12.30.1] - 2026-12-30
 
 ### Changes
