@@ -57,7 +57,9 @@ Font.register({
  * (e.g. 志云 黄), extended-Latin letters (e.g. Turkish Ğ) and Vietnamese
  * letters (e.g. ỉ, ộ; hq#14559) — renders garbled.
  *
- * Noto Sans (latin-ext) covers extended-Latin; Noto Sans (vietnamese) covers
+ * Noto Sans (latin) covers the Turkish dotless ı (U+0131), which Fontsource
+ * ships in latin rather than latin-ext (hq#15069); Noto Sans (latin-ext)
+ * covers the rest of extended-Latin; Noto Sans (vietnamese) covers
  * the precomposed Vietnamese letters (U+1EA0–1EF9), which latin-ext lacks;
  * Noto Sans SC / TC cover Simplified / Traditional Chinese. They are only
  * ever *used* for characters the brand font can't render (react-pdf falls
@@ -69,6 +71,14 @@ Font.register({
  * (it uses its own font stack with the browser's built-in fallback).
  */
 const FONTSOURCE_CDN = "https://cdn.jsdelivr.net/fontsource/fonts"
+Font.register({
+  family: "Noto Sans Latin 400",
+  src: `${FONTSOURCE_CDN}/noto-sans@5.3.0/latin-400-normal.ttf`,
+})
+Font.register({
+  family: "Noto Sans Latin 700",
+  src: `${FONTSOURCE_CDN}/noto-sans@5.3.0/latin-700-normal.ttf`,
+})
 Font.register({
   family: "Noto Sans 400",
   src: `${FONTSOURCE_CDN}/noto-sans@5.3.0/latin-ext-400-normal.ttf`,
@@ -109,6 +119,7 @@ Font.register({
  */
 const FONT_STACK_400 = [
   "Neue Haas Grotesk Text 400",
+  "Noto Sans Latin 400",
   "Noto Sans 400",
   "Noto Sans Vietnamese 400",
   "Noto Sans SC 400",
@@ -116,6 +127,7 @@ const FONT_STACK_400 = [
 ]
 const FONT_STACK_700 = [
   "Neue Haas Grotesk Text 700",
+  "Noto Sans Latin 700",
   "Noto Sans 700",
   "Noto Sans Vietnamese 700",
   "Noto Sans SC 700",
